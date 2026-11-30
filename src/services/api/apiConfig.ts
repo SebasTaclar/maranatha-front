@@ -1,8 +1,8 @@
 // Configuración base para la API
 export const API_CONFIG = {
-  baseURL: import.meta.env.DEV
+  baseURL: false
     ? 'http://localhost:7071/api/v1'
-    : 'https://pikiitos-back-afacbwcsg4hqdvd6.eastus-01/api/v1',
+    : 'https://maranatha-back-emgeadaee0huc9gn.eastus-01.azurewebsites.net/api/v1',
   timeout: 10000,
   headers: {
     'Content-Type': 'application/json',

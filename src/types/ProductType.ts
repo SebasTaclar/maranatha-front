@@ -19,6 +19,7 @@ export type Product = {
   isFeatured?: boolean
   isNew?: boolean
   isOffer?: boolean
+  extraData?: Record<string, unknown>
   createdAt: Date
   updatedAt?: Date
 }
@@ -43,6 +44,7 @@ export interface CreateProductRequest {
   isFeatured?: boolean
   isNew?: boolean
   isOffer?: boolean
+  extraData?: Record<string, unknown>
 }
 
 // Request para actualizar producto (todos los campos opcionales)
@@ -65,6 +67,7 @@ export interface UpdateProductRequest {
   isFeatured?: boolean
   isNew?: boolean
   isOffer?: boolean
+  extraData?: Record<string, unknown>
 }
 
 // Response del backend al crear/obtener un producto
@@ -88,6 +91,7 @@ export interface CreateProductResponse {
   isFeatured?: boolean
   isNew?: boolean
   isOffer?: boolean
+  extraData?: Record<string, unknown>
   createdAt: string
   updatedAt: string
 }

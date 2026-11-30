@@ -1,9 +1,12 @@
 // Tipos para categorías
+export type CategoryExtraData = Record<string, unknown>
+
 export interface Category {
   id: string
   name: string
   description?: string
   imageUrls?: string[]
+  extraData?: CategoryExtraData | string
   createdAt: Date
   updatedAt?: Date
 }
@@ -12,6 +15,7 @@ export interface CreateCategoryRequest {
   name: string
   description?: string
   imageUrls?: string[]
+  extraData?: CategoryExtraData
 }
 
 export interface CreateCategoryResponse {
@@ -19,6 +23,7 @@ export interface CreateCategoryResponse {
   name: string
   description: string
   imageUrls?: string[]
+  extraData?: CategoryExtraData
   createdAt: string
   updatedAt: string
 }

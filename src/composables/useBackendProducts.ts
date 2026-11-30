@@ -43,6 +43,7 @@ export function useBackendProducts() {
           isFeatured: item.isFeatured !== undefined ? Boolean(item.isFeatured) : undefined,
           isNew: item.isNew !== undefined ? Boolean(item.isNew) : undefined,
           isOffer: item.isOffer !== undefined ? Boolean(item.isOffer) : undefined,
+          extraData: item.extraData ?? undefined,
           createdAt: item.createdAt ? new Date(item.createdAt) : new Date(),
           updatedAt: item.updatedAt ? new Date(item.updatedAt) : undefined,
         }))
@@ -82,6 +83,7 @@ export function useBackendProducts() {
         isFeatured: productData.isFeatured,
         isNew: productData.isNew,
         isOffer: productData.isOffer,
+        extraData: productData.extraData,
       })
 
       if (result.success && result.data) {
@@ -100,6 +102,7 @@ export function useBackendProducts() {
           showcaseImage: item.showcaseImage || undefined,
           sku: item.sku || undefined,
           brand: item.brand || undefined,
+          extraData: item.extraData ?? productData.extraData,
           createdAt: item.createdAt ? new Date(item.createdAt) : new Date(),
         }
         products.value.push(newProduct)
@@ -125,7 +128,12 @@ export function useBackendProducts() {
         name: productData.name,
         description: productData.description,
         price: productData.price,
-        originalPrice: productData.originalPrice && productData.originalPrice > 0 ? productData.originalPrice : undefined,
+        originalPrice:
+          productData.originalPrice !== undefined
+            ? productData.originalPrice > 0
+              ? productData.originalPrice
+              : 0
+            : undefined,
         images: productData.images,
         categoryId: productData.category ? Number(productData.category) : undefined,
         status: productData.status,
@@ -140,6 +148,7 @@ export function useBackendProducts() {
         isFeatured: productData.isFeatured,
         isNew: productData.isNew,
         isOffer: productData.isOffer,
+        extraData: productData.extraData,
       }
       const payload = Object.fromEntries(
         Object.entries(rawPayload).filter(([, v]) => v !== undefined)

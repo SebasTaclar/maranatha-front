@@ -164,6 +164,114 @@
           >
             <i :class="menuOpen ? 'fa-solid fa-xmark' : 'fa-solid fa-bars'" class="text-xl"></i>
           </button>
+          <div
+            class="relative hidden lg:block"
+            @mouseenter="tiendaOpen = true"
+            @mouseleave="tiendaOpen = false"
+          >
+            <RouterLink
+              to="/productos"
+              class="flex items-center gap-2 rounded-full border border-white/30 px-4 py-2 text-sm font-semibold text-white transition hover:border-white hover:bg-white/10"
+              :class="{ '!border-white !bg-white/10': tiendaOpen }"
+              @click="tiendaOpen = false"
+            >
+              <i class="fa-solid fa-store"></i>
+              <span>Tienda Virtual</span>
+              <i
+                class="fa-solid fa-chevron-down text-[10px] transition-transform duration-200"
+                :class="{ 'rotate-180': tiendaOpen }"
+              ></i>
+            </RouterLink>
+
+            <Transition
+              enter-active-class="transition-all duration-200 ease-out"
+              enter-from-class="opacity-0 -translate-y-1"
+              enter-to-class="opacity-100 translate-y-0"
+              leave-active-class="transition-all duration-150 ease-in"
+              leave-from-class="opacity-100 translate-y-0"
+              leave-to-class="opacity-0 -translate-y-1"
+            >
+              <div
+                v-if="tiendaOpen"
+                class="absolute right-0 top-full z-[1100] w-72 pt-2"
+              >
+                <div
+                  class="max-h-[70vh] overflow-y-auto rounded-2xl border border-[#d7aa67]/25 bg-white py-2 shadow-xl"
+                >
+                  <RouterLink
+                    to="/productos"
+                    class="mx-2 block rounded-lg px-3 py-2 text-sm font-bold text-[#003d1f] transition hover:bg-[#fdf6e9]"
+                    @click="tiendaOpen = false"
+                  >
+                    Ver todos los productos
+                  </RouterLink>
+                  <div class="mx-3 my-1 border-t border-[#fdf6e9]"></div>
+                  <div v-for="cat in dropdownCategories" :key="cat.id" class="px-2">
+                    <div class="flex items-center">
+                      <RouterLink
+                        :to="`/categorias/${slugify(cat.name)}`"
+                        class="flex-1 rounded-lg px-3 py-2 text-sm font-bold text-[#003d1f] transition hover:bg-[#fdf6e9]"
+                        @click="tiendaOpen = false"
+                      >
+                        {{ cat.name }}
+                      </RouterLink>
+                      <button
+                        v-if="getCategorySubcategories(cat).length"
+                        type="button"
+                        class="mr-1 flex h-7 w-7 items-center justify-center rounded-full text-[#003d1f] transition hover:bg-[#fdf6e9]"
+                        :aria-expanded="expandedCat === cat.id"
+                        :aria-label="
+                          expandedCat === cat.id
+                            ? `Ocultar subcategorías de ${cat.name}`
+                            : `Ver subcategorías de ${cat.name}`
+                        "
+                        @click.stop="toggleSubcategories(cat.id)"
+                      >
+                        <i
+                          class="fa-solid fa-chevron-down text-[10px] transition-transform duration-200"
+                          :class="{ 'rotate-180': expandedCat === cat.id }"
+                        ></i>
+                      </button>
+                    </div>
+                    <Transition
+                      enter-active-class="transition-all duration-200 ease-out"
+                      enter-from-class="max-h-0 opacity-0"
+                      enter-to-class="max-h-40 opacity-100"
+                      leave-active-class="transition-all duration-150 ease-in"
+                      leave-from-class="max-h-40 opacity-100"
+                      leave-to-class="max-h-0 opacity-0"
+                    >
+                      <div
+                        v-if="expandedCat === cat.id && getCategorySubcategories(cat).length"
+                        class="mb-1 ml-4 overflow-hidden"
+                      >
+                        <RouterLink
+                          v-for="sub in getCategorySubcategories(cat)"
+                          :key="sub"
+                          :to="{
+                            path: `/categorias/${slugify(cat.name)}`,
+                            query: { subcategoria: sub },
+                          }"
+                          class="block rounded-md px-3 py-1 text-xs text-[#4b5f55] transition hover:bg-[#fdf6e9] hover:text-[#003d1f]"
+                          @click="tiendaOpen = false"
+                        >
+                          · {{ sub }}
+                        </RouterLink>
+                      </div>
+                    </Transition>
+                  </div>
+                  <div class="mx-3 my-1 border-t border-[#fdf6e9]"></div>
+                  <RouterLink
+                    to="/ofertas"
+                    class="mx-2 block rounded-lg px-3 py-2 text-sm font-bold text-[#c0564c] transition hover:bg-[#fdf6e9]"
+                    @click="tiendaOpen = false"
+                  >
+                    Ofertas
+                  </RouterLink>
+                </div>
+              </div>
+            </Transition>
+          </div>
           <button
             class="relative hidden h-10 w-10 items-center justify-center text-xl text-white transition hover:opacity-75 lg:flex"
             aria-label="Abrir carrito"
@@ -184,6 +292,13 @@
             <i class="fa-solid fa-heart"></i>
             <span class="hidden sm:inline">QUIERO DONAR</span>
             <span class="sm:hidden">DONAR</span>
+          </RouterLink>
+          <RouterLink
+            to="/login"
+            class="hidden h-10 w-10 items-center justify-center text-lg text-white transition hover:opacity-75 lg:flex"
+            aria-label="Ingresar"
+          >
+            <i class="fa-solid fa-user"></i>
           </RouterLink>
         </div>
       </div>
@@ -229,6 +344,14 @@
           >
             <i class="fa-solid fa-heart"></i>
             Quiero donar
+          </RouterLink>
+          <RouterLink
+            to="/login"
+            class="flex items-center justify-center gap-2 rounded-lg bg-white px-3 py-2 text-sm font-bold text-[#003d1f] hover:bg-[#fdf6e9]"
+            aria-label="Ingresar"
+            @click="menuOpen = false"
+          >
+            <i class="fa-solid fa-user"></i>
           </RouterLink>
         </div>
 
@@ -285,26 +408,74 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import Logo from '@/components/Logo.vue'
 import { useQuotation } from '@/composables/useQuotation'
+import { useCategories } from '@/composables/useCategories'
 import { SOCIALS } from '@/config/brand'
+import type { Category } from '@/types/CategoryType'
 
 const { totalItems, openDrawer } = useQuotation()
+const { categories: navCategories, loadCategories } = useCategories()
 
 const menuOpen = ref(false)
+const tiendaOpen = ref(false)
+const expandedCat = ref<string | null>(null)
+
+const toggleSubcategories = (id: string) => {
+  expandedCat.value = expandedCat.value === id ? null : id
+}
+
+// Oculta la categoría interna de donaciones del menú
+const dropdownCategories = computed(() =>
+  navCategories.value.filter((c) => !/donacion/i.test(c.name)),
+)
+
 const links = [
   { label: 'Inicio', to: '/' },
   { label: 'Conócenos', to: '/nosotros' },
-  { label: 'Donaciones', to: '/donaciones' },
   { label: 'Contacto', to: '/contacto' },
 ]
+
+function slugify(value: string): string {
+  return value
+    .trim()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9\s-]/g, '')
+    .replace(/\s+/g, '-')
+    .replace(/-+/g, '-')
+}
+
+// Las subcategorías viven en extraData de la tabla categories
+const getCategorySubcategories = (category: Category): string[] => {
+  const raw = category.extraData
+  let data: Record<string, unknown> = {}
+  if (typeof raw === 'string') {
+    try {
+      data = JSON.parse(raw)
+    } catch {
+      return []
+    }
+  } else if (raw && typeof raw === 'object') {
+    data = raw
+  }
+  const sub = data.subcategory
+  if (Array.isArray(sub)) return sub.filter((s): s is string => typeof s === 'string')
+  if (typeof sub === 'string') return sub.split(',').map((s) => s.trim()).filter(Boolean)
+  return []
+}
 
 const openMobileCart = () => {
   openDrawer()
   menuOpen.value = false
 }
+
+onMounted(() => {
+  loadCategories()
+})
 
 defineOptions({ name: 'InstitutionalHeader' })
 </script>
