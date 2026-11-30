@@ -1,36 +1,6 @@
 <template>
   <section class="emotional-banner">
-    <div class="emotional-card">
-      <div class="emotional-card-header">
-        <div>
-          <p class="emotional-eyebrow">Apoya nuestra causa</p>
-          <h2 class="emotional-title">
-            Encuentra una causa<br />
-            y ayuda a transformar vidas
-          </h2>
-        </div>
-        <span class="emotional-date">11 May 2026</span>
-      </div>
 
-      <div
-        class="emotional-progress"
-        role="progressbar"
-        aria-label="Progreso de la campaña"
-        aria-valuenow="0"
-        aria-valuemin="0"
-        aria-valuemax="100"
-      >
-        <span class="emotional-progress-value">0%</span>
-        <div class="emotional-progress-track">
-          <div class="emotional-progress-fill"></div>
-        </div>
-      </div>
-
-      <div class="emotional-totals">
-        <span>$0 <strong>Donated</strong></span>
-        <span>$10,000.00 <strong>Goal</strong></span>
-      </div>
-    </div>
   </section>
 </template>
 

@@ -152,6 +152,9 @@ const filteredProducts = computed(() => {
   const results: ProductType[] = []
 
   for (const p of products.value) {
+    // El producto de donación no aparece en el buscador público
+    if (String(p.sku || '').toUpperCase() === 'DONACION') continue
+
     const name = normalizeText(String(p.name || ''))
     const description = normalizeText(String(p.description || ''))
     const cat = getCategoryById(String(p.category || ''))

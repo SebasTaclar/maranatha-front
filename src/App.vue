@@ -4,7 +4,7 @@
 
     <RouterView />
 
-    <Footer_ v-if="showLayout" />
+    <Footer_ v-if="showLayout && !route.meta.hideFooter" />
 
     <ProductQuickViewModal
       :open="quickViewOpen"

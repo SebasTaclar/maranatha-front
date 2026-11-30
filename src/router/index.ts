@@ -46,18 +46,21 @@ const router = createRouter({
       name: 'productos',
       component: () => import('../views/CategoryProducts.vue'),
       props: { slug: 'todos' },
+      meta: { hideFooter: true },
     },
     {
       path: '/categorias/:slug',
       name: 'categoria',
       component: () => import('../views/CategoryProducts.vue'),
       props: true,
+      meta: { hideFooter: true },
     },
     {
       path: '/colecciones',
       name: 'colecciones',
       component: () => import('../views/CategoryProducts.vue'),
       props: { slug: 'colecciones', title: 'Colecciones' },
+      meta: { hideFooter: true },
     },
     {
       path: '/nosotros',

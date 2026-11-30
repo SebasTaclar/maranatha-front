@@ -34,7 +34,8 @@ export interface ProductPaymentResponse {
     items: ProductPaymentItem[]
   }
   payment: {
-    wompiTransactionId: string
+    wompiTransactionId?: string
+    boldTransactionId?: string
     paymentUrl: string
     provider: string
   }
@@ -64,7 +65,7 @@ export interface GetPurchasesResponse {
 
 export class PaymentService {
   /**
-   * Crear un nuevo pago para productos del checkout
+   * Crear un nuevo pago para productos del checkout (Wompi)
    */
   async createProductPayment(
     request: CreateProductPaymentRequest,
@@ -74,6 +75,21 @@ export class PaymentService {
       return response
     } catch (error) {
       console.error('Error creating product payment:', error)
+      throw error
+    }
+  }
+
+  /**
+   * Crear un nuevo pago con Bold para productos del checkout
+   */
+  async createBoldPayment(
+    request: CreateProductPaymentRequest,
+  ): Promise<ApiResponse<ProductPaymentResponse>> {
+    try {
+      const response = await apiClient.post<ProductPaymentResponse>('/payment/bold/create', request)
+      return response
+    } catch (error) {
+      console.error('Error creating Bold payment:', error)
       throw error
     }
   }
@@ -103,6 +119,27 @@ export class PaymentService {
     } catch (error) {
       console.error('Error getting all purchases:', error)
       throw error
+    }
+  }
+
+  /**
+   * Obtener una compra por su ID.
+   * La API no expone GET /purchases/{id}, por lo que se trae el listado
+   * y se filtra client-side.
+   */
+  async getPurchaseById(purchaseId: string | number): Promise<Purchase | null> {
+    try {
+      const response = await this.getAllPurchases()
+      if (response.success && response.data) {
+        const found = response.data.purchases.find(
+          (p) => String(p.id) === String(purchaseId),
+        )
+        return found || null
+      }
+      return null
+    } catch (error) {
+      console.error('Error getting purchase by ID:', error)
+      return null
     }
   }
 

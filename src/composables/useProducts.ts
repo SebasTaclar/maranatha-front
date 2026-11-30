@@ -23,6 +23,7 @@ export interface Product {
   isFeatured?: boolean
   isNew?: boolean
   isOffer?: boolean
+  extraData?: Record<string, unknown>
   createdAt: Date
   updatedAt?: Date
 }
@@ -109,6 +110,7 @@ export function useProducts() {
       isFeatured: productData.isFeatured,
       isNew: productData.isNew,
       isOffer: productData.isOffer,
+      extraData: productData.extraData,
     })
     return result.success ? result.data : null
   }

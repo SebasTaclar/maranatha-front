@@ -10,6 +10,11 @@
         <h1 class="checkout-title">{{ t('checkout.title') }}</h1>
       </div>
 
+      <!-- Aviso de compra previa confirmada -->
+      <div v-if="bannerMessage" class="info-banner">
+        <span>✅ {{ bannerMessage }}</span>
+      </div>
+
       <div class="checkout-content">
         <!-- Resumen del pedido (lado izquierdo) -->
         <div class="order-summary">
@@ -278,12 +283,34 @@ const checkTermsAcceptance = () => {
 const handleWindowFocus = () => {
   console.log('👀 Ventana recuperó el foco, verificando términos...')
   checkTermsAcceptance()
+  verifyPendingPurchase()
+}
+
+// Anti-duplicados: si el usuario vuelve al checkout con una compra ya aprobada,
+// se limpia el carrito y se avisa; si está pendiente, puede reintentar.
+const bannerMessage = ref('')
+const verifyPendingPurchase = async () => {
+  const pendingPurchaseId = sessionStorage.getItem('pendingPurchaseId')
+  if (!pendingPurchaseId) return
+
+  try {
+    const found = await paymentService.getPurchaseById(pendingPurchaseId)
+
+    if (found && (found.status === 'APPROVED' || found.status === 'COMPLETED')) {
+      clearQuotation()
+      sessionStorage.removeItem('pendingPurchaseId')
+      bannerMessage.value = `Tu pago de la orden #${found.id} ya fue confirmado. Si deseas comprar de nuevo, agrega productos al carrito.`
+    }
+  } catch (error) {
+    console.error('Error verificando compra pendiente:', error)
+  }
 }
 
 // Verificar al montar el componente
 onMounted(() => {
   console.log('🏁 Componente Checkout montado')
   checkTermsAcceptance()
+  verifyPendingPurchase()
 
   // Agregar listener para cuando vuelve el foco a la ventana
   window.addEventListener('focus', handleWindowFocus)
@@ -406,15 +433,15 @@ const confirmOrder = async () => {
 
     console.log('📤 Enviando request de pago:', paymentRequest)
 
-    // Llamar al backend para crear el pago
-    const response = await paymentService.createProductPayment(paymentRequest)
+    // Llamar al backend para crear el pago con Bold
+    const response = await paymentService.createBoldPayment(paymentRequest)
 
     console.log('📥 Respuesta completa del backend:', response)
     console.log('📥 response.success:', response.success)
     console.log('📥 response.data:', response.data)
 
     if (response.success && response.data) {
-      // Redirigir a la URL de pago de Wompi
+      // Redirigir a la URL de pago de Bold
       const paymentUrl = response.data.payment.paymentUrl
       console.log('💳 URL de pago obtenida:', paymentUrl)
       console.log('💳 Tipo de paymentUrl:', typeof paymentUrl)
@@ -428,11 +455,10 @@ const confirmOrder = async () => {
       sessionStorage.setItem('pendingPurchaseId', response.data.purchase.id.toString())
       console.log('💾 Purchase ID guardado:', response.data.purchase.id)
 
-      // Limpiar carrito
-      clearQuotation()
-      console.log('🗑️ Carrito limpiado')
+      // El carrito NO se limpia aquí: solo se limpia cuando el pago
+      // esté confirmado contra el backend (páginas de retorno)
 
-      // Redirigir a Wompi
+      // Redirigir a Bold
       console.log('🚀 Redirigiendo a:', paymentUrl)
       window.location.href = paymentUrl
     } else {
@@ -496,7 +522,7 @@ const goToHome = () => {
 <style scoped>
 .checkout-page {
   min-height: 100vh;
-  background: #FFF8E8;
+  background: #FDF6E9;
   padding: 10px 5rem;
   padding-bottom: 3rem;
 }
@@ -515,7 +541,7 @@ const goToHome = () => {
 
 .back-button {
   background: #ffffff;
-  border: 2px solid #f5edd8;
+  border: 2px solid #efe8d2;
   padding: 0.65rem 1.25rem;
   border-radius: 12px;
   cursor: pointer;
@@ -526,21 +552,33 @@ const goToHome = () => {
   align-items: center;
   gap: 0.5rem;
   transition: all 0.2s ease;
-  color: #4A3728;
+  color: #003D1F;
 }
 
 .back-button:hover {
-  background: #4A3728;
+  background: #003D1F;
   color: #ffffff;
-  border-color: #4A3728;
+  border-color: #003D1F;
 }
 
 .checkout-title {
   font-size: 2rem;
-  color: #4A3728;
+  color: #003D1F;
   margin: 0;
   font-family: 'Callisto MT', 'Roundo', 'Nunito', sans-serif;
   font-weight: 700;
+}
+
+.info-banner {
+  background: rgba(0, 99, 61, 0.08);
+  border: 1px solid rgba(0, 99, 61, 0.25);
+  color: #003D1F;
+  padding: 0.9rem 1.25rem;
+  border-radius: 12px;
+  margin-bottom: 1.5rem;
+  font-family: 'Roundo', 'Nunito', sans-serif;
+  font-size: 0.9rem;
+  font-weight: 500;
 }
 
 .checkout-content {
@@ -555,17 +593,17 @@ const goToHome = () => {
   background: #ffffff;
   border-radius: 20px;
   padding: 2rem;
-  box-shadow: 0 4px 20px rgba(74, 55, 40, 0.06);
+  box-shadow: 0 4px 20px rgba(0, 61, 31, 0.06);
   height: fit-content;
   position: sticky;
   top: 6rem;
-  border: 1px solid #f5edd8;
+  border: 1px solid #efe8d2;
 }
 
 .order-summary h2 {
   font-size: 1.3rem;
   margin-bottom: 1.25rem;
-  color: #4A3728;
+  color: #003D1F;
   font-family: 'Callisto MT', 'Roundo', 'Nunito', sans-serif;
   font-weight: 700;
 }
@@ -581,7 +619,7 @@ const goToHome = () => {
 }
 
 .cart-items::-webkit-scrollbar-thumb {
-  background: #f5edd8;
+  background: #efe8d2;
   border-radius: 10px;
 }
 
@@ -589,7 +627,7 @@ const goToHome = () => {
   display: flex;
   gap: 0.85rem;
   padding: 0.85rem 0;
-  border-bottom: 1px solid #f5edd8;
+  border-bottom: 1px solid #efe8d2;
 }
 
 .cart-item:last-child {
@@ -601,13 +639,13 @@ const goToHome = () => {
   height: 72px;
   object-fit: cover;
   border-radius: 12px;
-  border: 2px solid #f5edd8;
+  border: 2px solid #efe8d2;
 }
 
 .item-details h3 {
   font-size: 0.9rem;
   margin: 0 0 0.3rem 0;
-  color: #4A3728;
+  color: #003D1F;
   font-family: 'Callisto MT', 'Roundo', 'Nunito', sans-serif;
   font-weight: 600;
 }
@@ -621,8 +659,8 @@ const goToHome = () => {
 
 .item-char-badge {
   font-size: 0.7rem;
-  color: #4A3728;
-  background: #D7AC43;
+  color: #003D1F;
+  background: #D7AA67;
   padding: 0.2rem 0.55rem;
   border-radius: 50px;
   display: inline-block;
@@ -631,13 +669,13 @@ const goToHome = () => {
 }
 
 .item-char-category {
-  background: rgba(74, 55, 40, 0.08);
-  color: #6B5B4E;
+  background: rgba(0, 61, 31, 0.08);
+  color: #4B5F55;
 }
 
 .item-quantity {
   font-size: 0.8rem;
-  color: #8B7355;
+  color: #5D6F66;
   margin: 0.15rem 0;
   font-family: 'Roundo', 'Nunito', sans-serif;
 }
@@ -645,7 +683,7 @@ const goToHome = () => {
 .item-price {
   font-size: 1rem;
   font-weight: 700;
-  color: #4A3728;
+  color: #003D1F;
   margin: 0;
   font-family: 'Roundo', 'Nunito', sans-serif;
 }
@@ -653,11 +691,11 @@ const goToHome = () => {
 .empty-cart {
   text-align: center;
   padding: 3rem 1rem;
-  color: #8B7355;
+  color: #5D6F66;
 }
 
 .order-total {
-  border-top: 2px solid #f5edd8;
+  border-top: 2px solid #efe8d2;
   padding-top: 1rem;
 }
 
@@ -666,17 +704,17 @@ const goToHome = () => {
   justify-content: space-between;
   padding: 0.5rem 0;
   font-size: 0.9rem;
-  color: #8B7355;
+  color: #5D6F66;
   font-family: 'Roundo', 'Nunito', sans-serif;
 }
 
 .total-final {
-  border-top: 2px solid #f5edd8;
+  border-top: 2px solid #efe8d2;
   margin-top: 0.5rem;
   padding-top: 0.85rem;
   font-size: 1.15rem;
   font-weight: 700;
-  color: #4A3728;
+  color: #003D1F;
   font-family: 'Roundo', 'Nunito', sans-serif;
 }
 
@@ -686,9 +724,9 @@ const goToHome = () => {
 }
 
 .btn-continue {
-  background: #FFF8E8;
-  color: #4A3728;
-  border: 2px solid #f5edd8;
+  background: #FDF6E9;
+  color: #003D1F;
+  border: 2px solid #efe8d2;
   padding: 0.7rem 1.5rem;
   border-radius: 12px;
   font-size: 0.9rem;
@@ -700,9 +738,9 @@ const goToHome = () => {
 }
 
 .btn-continue:hover {
-  background: #4A3728;
+  background: #003D1F;
   color: #ffffff;
-  border-color: #4A3728;
+  border-color: #003D1F;
 }
 
 /* Formulario */
@@ -710,8 +748,8 @@ const goToHome = () => {
   background: #ffffff;
   border-radius: 20px;
   padding: 2rem;
-  box-shadow: 0 4px 20px rgba(74, 55, 40, 0.06);
-  border: 1px solid #f5edd8;
+  box-shadow: 0 4px 20px rgba(0, 61, 31, 0.06);
+  border: 1px solid #efe8d2;
 }
 
 .form-section {
@@ -721,11 +759,11 @@ const goToHome = () => {
 .form-section h2 {
   font-size: 1.25rem;
   margin-bottom: 1.25rem;
-  color: #4A3728;
+  color: #003D1F;
   font-family: 'Callisto MT', 'Roundo', 'Nunito', sans-serif;
   font-weight: 700;
   padding-bottom: 0.75rem;
-  border-bottom: 2px solid #f5edd8;
+  border-bottom: 2px solid #efe8d2;
 }
 
 .form-group {
@@ -736,7 +774,7 @@ const goToHome = () => {
   display: block;
   margin-bottom: 0.4rem;
   font-weight: 600;
-  color: #4A3728;
+  color: #003D1F;
   font-size: 0.85rem;
   font-family: 'Roundo', 'Nunito', sans-serif;
 }
@@ -746,35 +784,35 @@ const goToHome = () => {
 .form-group input[type="tel"] {
   width: 100%;
   padding: 0.8rem 1rem;
-  border: 2px solid #f5edd8;
+  border: 2px solid #efe8d2;
   border-radius: 12px;
   font-size: 0.9rem;
   font-family: 'Roundo', 'Nunito', sans-serif;
   transition: all 0.2s ease;
-  background: #FFF8E8;
-  color: #4A3728;
+  background: #FDF6E9;
+  color: #003D1F;
   box-sizing: border-box;
 }
 
 .form-group input:focus {
   outline: none;
-  border-color: #D7AC43;
-  box-shadow: 0 0 0 3px rgba(215, 172, 67, 0.15);
+  border-color: #D7AA67;
+  box-shadow: 0 0 0 3px rgba(215, 170, 103, 0.15);
   background: #ffffff;
 }
 
 .form-group input::placeholder {
-  color: #8B7355;
+  color: #5D6F66;
   opacity: 0.6;
 }
 
 .form-group input.error {
-  border-color: #E88D92;
-  background: #FFF0F0;
+  border-color: #C0564C;
+  background: #FDF0EE;
 }
 
 .error-message {
-  color: #E88D92;
+  color: #C0564C;
   font-size: 0.8rem;
   margin-top: 0.3rem;
   display: block;
@@ -793,7 +831,7 @@ const goToHome = () => {
   gap: 0.6rem;
   cursor: pointer;
   font-weight: normal;
-  color: #4A3728;
+  color: #003D1F;
   font-size: 0.85rem;
   font-family: 'Roundo', 'Nunito', sans-serif;
 }
@@ -802,16 +840,16 @@ const goToHome = () => {
   width: 18px;
   height: 18px;
   cursor: pointer;
-  accent-color: #D7AC43;
+  accent-color: #D7AA67;
 }
 
 .instagram-link-container {
-  background: linear-gradient(135deg, #FFF8E8, #f5edd8);
+  background: linear-gradient(135deg, #FDF6E9, #efe8d2);
   padding: 1rem;
   border-radius: 14px;
   margin-bottom: 1rem;
   text-align: center;
-  border: 1px solid #f5edd8;
+  border: 1px solid #efe8d2;
 }
 
 .instagram-text {
@@ -819,7 +857,7 @@ const goToHome = () => {
 }
 
 .instagram-link {
-  color: #4A3728;
+  color: #003D1F;
   text-decoration: none;
   font-weight: 600;
   font-size: 0.9rem;
@@ -834,34 +872,34 @@ const goToHome = () => {
   width: 8px;
   height: 8px;
   border-radius: 999px;
-  background: #D7AC43;
-  box-shadow: 0 0 0 4px rgba(215, 172, 67, 0.2);
+  background: #D7AA67;
+  box-shadow: 0 0 0 4px rgba(215, 170, 103, 0.2);
   flex-shrink: 0;
 }
 
 .instagram-link:hover {
-  color: #D7AC43;
+  color: #D7AA67;
 }
 
 .privacy-link {
-  color: #D7AC43;
+  color: #D7AA67;
   text-decoration: underline;
   font-weight: 600;
 }
 
 .privacy-link:hover {
-  color: #4A3728;
+  color: #003D1F;
 }
 
 .required {
-  color: #E88D92;
+  color: #C0564C;
   margin-left: 0.15rem;
 }
 
 /* Dirección de envío */
 .shipping-note {
   font-size: 0.85rem;
-  color: #8B7355;
+  color: #5D6F66;
   margin-bottom: 1.25rem;
   font-family: 'Roundo', 'Nunito', sans-serif;
 }
@@ -872,12 +910,12 @@ const goToHome = () => {
 
 /* Alerta de error */
 .error-alert {
-  background: #FFF0F0;
-  border: 1px solid #E88D92;
+  background: #FDF0EE;
+  border: 1px solid #C0564C;
   border-radius: 14px;
   padding: 1rem;
   margin-top: 1.5rem;
-  color: #E88D92;
+  color: #C0564C;
   font-weight: 600;
   text-align: center;
   font-family: 'Roundo', 'Nunito', sans-serif;
@@ -888,8 +926,8 @@ const goToHome = () => {
 .btn-confirm {
   width: 100%;
   padding: 1.15rem;
-  background: #D7AC43;
-  color: #4A3728;
+  background: #D7AA67;
+  color: #003D1F;
   border: none;
   border-radius: 14px;
   font-size: 1.05rem;
@@ -901,10 +939,10 @@ const goToHome = () => {
 }
 
 .btn-confirm:hover:not(:disabled) {
-  background: #4A3728;
+  background: #003D1F;
   color: #ffffff;
   transform: translateY(-2px);
-  box-shadow: 0 8px 24px rgba(74, 55, 40, 0.2);
+  box-shadow: 0 8px 24px rgba(0, 61, 31, 0.2);
 }
 
 .btn-confirm:disabled {
@@ -914,8 +952,8 @@ const goToHome = () => {
 
 .btn-primary {
   padding: 0.85rem 2rem;
-  background: #D7AC43;
-  color: #4A3728;
+  background: #D7AA67;
+  color: #003D1F;
   border: none;
   border-radius: 12px;
   font-size: 0.95rem;
@@ -926,7 +964,7 @@ const goToHome = () => {
 }
 
 .btn-primary:hover {
-  background: #4A3728;
+  background: #003D1F;
   color: #ffffff;
 }
 

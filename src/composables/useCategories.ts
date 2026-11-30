@@ -24,6 +24,7 @@ export function useCategories() {
           name: item.name || '',
           description: item.description || '',
           imageUrls: Array.isArray(item.imageUrls) ? item.imageUrls : undefined,
+          extraData: item.extraData ?? undefined,
           createdAt: item.createdAt ? new Date(item.createdAt) : new Date(),
           updatedAt: item.updatedAt ? new Date(item.updatedAt) : undefined,
         }))
@@ -39,7 +40,7 @@ export function useCategories() {
     }
   }
 
-  const createCategory = async (categoryData: { name: string; description?: string; imageUrls?: string[] }) => {
+  const createCategory = async (categoryData: { name: string; description?: string; imageUrls?: string[]; extraData?: Record<string, unknown> }) => {
     loading.value = true
     error.value = null
 
@@ -53,6 +54,7 @@ export function useCategories() {
           name: item.name,
           description: item.description || '',
           imageUrls: item.imageUrls || undefined,
+          extraData: item.extraData ?? categoryData.extraData,
           createdAt: item.createdAt ? new Date(item.createdAt) : new Date(),
         }
         categories.value.push(newCategory)
@@ -69,7 +71,7 @@ export function useCategories() {
     }
   }
 
-  const updateCategory = async (id: number | string, categoryData: Partial<{ name: string; description?: string; imageUrls?: string[] }>) => {
+  const updateCategory = async (id: number | string, categoryData: Partial<{ name: string; description?: string; imageUrls?: string[]; extraData?: Record<string, unknown> }>) => {
     loading.value = true
     error.value = null
 

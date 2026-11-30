@@ -5,12 +5,7 @@
       <div class="sidebar-header">
         <router-link to="/" class="sidebar-logo">
           <img
-            src="https://res.cloudinary.com/dlwzazojt/image/upload/v1787367349/logo-pollito-removebg-preview_fhsilm.png"
-            alt="Pollito"
-            class="logo-pollito"
-          />
-          <img
-            src="https://www.maranathaphes.com/wp-content/uploads/2024/01/Logo-fundacion-maranatha-phes-con-R.png"
+            src="https://res.cloudinary.com/dlwzazojt/image/upload/v1793035985/Logo-fundacion-maranatha-phes-con-R_fajqqh.png"
             alt="Fundación Maranatha PHES"
             class="logo-img"
           />
@@ -205,7 +200,7 @@
                     cy="60"
                     r="50"
                     fill="none"
-                    stroke="#FFD84D"
+                    stroke="#D7AA67"
                     stroke-width="14"
                     :stroke-dasharray="
                       productStatusData.availableArc + ' ' + productStatusData.totalArc
@@ -218,7 +213,7 @@
                     cy="60"
                     r="50"
                     fill="none"
-                    stroke="#FF8E8E"
+                    stroke="#C0564C"
                     stroke-width="14"
                     :stroke-dasharray="
                       productStatusData.unavailableArc + ' ' + productStatusData.totalArc
@@ -233,12 +228,12 @@
                 </svg>
                 <div class="donut-legend">
                   <span class="legend-item"
-                    ><span class="legend-dot" style="background: #ffd84d"></span> Disponibles ({{
+                    ><span class="legend-dot" style="background: #d7aa67"></span> Disponibles ({{
                       productStatusData.availableCount
                     }})</span
                   >
                   <span class="legend-item"
-                    ><span class="legend-dot" style="background: #ff8e8e"></span> Agotados ({{
+                    ><span class="legend-dot" style="background: #c0564c"></span> Agotados ({{
                       productStatusData.unavailableCount
                     }})</span
                   >
@@ -540,8 +535,8 @@
                         width="18"
                         height="18"
                         viewBox="0 0 24 24"
-                        :fill="product.isShowcase ? '#FFD84D' : 'none'"
-                        :stroke="product.isShowcase ? '#FFD84D' : '#9CA3AF'"
+                        :fill="product.isShowcase ? '#D7AA67' : 'none'"
+                        :stroke="product.isShowcase ? '#D7AA67' : '#9CA3AF'"
                         stroke-width="2"
                       >
                         <polygon
@@ -703,8 +698,31 @@
                 <span class="cat-stat-sub">Categorías registradas</span>
               </div>
             </div>
-            <div class="cat-stat-card" v-for="category in categories" :key="category.id">
-              <div class="cat-stat-icon yellow">
+            <div class="cat-stat-card">
+              <div class="cat-stat-icon green">
+                <svg
+                  width="22"
+                  height="22"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                >
+                  <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z" />
+                  <path d="M3 6h18" />
+                  <path d="M16 10a4 4 0 0 1-8 0" />
+                </svg>
+              </div>
+              <div class="cat-stat-info">
+                <span class="cat-stat-value">{{ totalProductsInCategories }}</span>
+                <span class="cat-stat-label">Productos asociados</span>
+                <span class="cat-stat-sub">{{
+                  totalProductsInCategories === 1 ? 'Producto en categorías' : 'Productos en categorías'
+                }}</span>
+              </div>
+            </div>
+            <div class="cat-stat-card">
+              <div class="cat-stat-icon red">
                 <svg
                   width="22"
                   height="22"
@@ -716,16 +734,13 @@
                   <path
                     d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"
                   />
+                  <path d="M9 13h6" />
                 </svg>
               </div>
               <div class="cat-stat-info">
-                <span class="cat-stat-value">{{ getProductsInCategory(category.id) }}</span>
-                <span class="cat-stat-label">{{ category.name }}</span>
-                <span class="cat-stat-sub">{{
-                  getProductsInCategory(category.id) === 1
-                    ? 'Producto asociado'
-                    : 'Productos asociados'
-                }}</span>
+                <span class="cat-stat-value">{{ emptyCategoriesCount }}</span>
+                <span class="cat-stat-label">Categorías vacías</span>
+                <span class="cat-stat-sub">Sin productos asociados</span>
               </div>
             </div>
           </div>
@@ -772,7 +787,7 @@
                   <th class="col-check"><input type="checkbox" /></th>
                   <th class="col-img">Imagen</th>
                   <th class="col-name">Nombre de categoría</th>
-                  <th class="col-desc">Descripción</th>
+                  <th class="col-desc">Subcategorías</th>
                   <th class="col-products">Productos</th>
                   <th class="col-actions">Acciones</th>
                 </tr>
@@ -794,9 +809,15 @@
                     <span class="cat-name-text">{{ category.name }}</span>
                   </td>
                   <td class="col-desc">
-                    <span class="cat-desc-text">{{
-                      category.description || 'Sin descripción'
-                    }}</span>
+                    <div v-if="getCategorySubcategoryList(category).length" class="cat-subchips">
+                      <span
+                        v-for="sub in getCategorySubcategoryList(category)"
+                        :key="sub"
+                        class="cat-subchip"
+                        >{{ sub }}</span
+                      >
+                    </div>
+                    <span v-else class="cat-no-sub">—</span>
                   </td>
                   <td class="col-products">{{ getProductsInCategory(category.id) }}</td>
                   <td class="col-actions">
@@ -1149,6 +1170,220 @@
           </div>
         </div>
 
+        <!-- ========== BANNERS ========== -->
+        <div v-if="currentSection === 'banners'">
+          <!-- Header -->
+          <div class="section-top">
+            <div>
+              <h2 class="page-title">Banners</h2>
+              <p class="page-subtitle">
+                Gestiona los banners promocionales que se muestran en la tienda.
+              </p>
+            </div>
+            <button class="btn btn-primary" @click="showBannerForm = true">
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.5"
+              >
+                <line x1="12" y1="5" x2="12" y2="19" />
+                <line x1="5" y1="12" x2="19" y2="12" />
+              </svg>
+              Nuevo banner
+            </button>
+          </div>
+
+          <!-- Stats Cards -->
+          <div class="cat-stats-row">
+            <div class="cat-stat-card">
+              <div class="cat-stat-icon yellow">
+                <svg
+                  width="22"
+                  height="22"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                >
+                  <rect x="3" y="3" width="18" height="18" rx="2" />
+                  <path d="m3 15 5-5 4 4 3-3 6 6" />
+                </svg>
+              </div>
+              <div class="cat-stat-info">
+                <span class="cat-stat-value">{{ banners.length }}</span>
+                <span class="cat-stat-label">Total banners</span>
+                <span class="cat-stat-sub">Banners registrados</span>
+              </div>
+            </div>
+            <div class="cat-stat-card">
+              <div class="cat-stat-icon green">
+                <svg
+                  width="22"
+                  height="22"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                >
+                  <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+                  <polyline points="22 4 12 14.01 9 11.01" />
+                </svg>
+              </div>
+              <div class="cat-stat-info">
+                <span class="cat-stat-value">{{ activeBannersCount }}</span>
+                <span class="cat-stat-label">Banners activos</span>
+                <span class="cat-stat-sub">Visibles en la tienda</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Toolbar -->
+          <div class="cat-toolbar">
+            <div class="cat-toolbar-left"></div>
+            <div class="cat-toolbar-right">
+              <div class="cat-search">
+                <svg
+                  class="cat-search-icon"
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                >
+                  <circle cx="11" cy="11" r="8" />
+                  <path d="m21 21-4.35-4.35" />
+                </svg>
+                <input
+                  type="search"
+                  v-model="searchBanners"
+                  placeholder="Buscar banner..."
+                  class="cat-search-input"
+                />
+              </div>
+            </div>
+          </div>
+
+          <!-- Loading -->
+          <div v-if="bannersLoading" class="loading-state">
+            <div class="spinner"></div>
+            <p>Cargando banners...</p>
+          </div>
+
+          <!-- Error -->
+          <div v-else-if="bannersError" class="error-state">
+            <div class="error-icon">⚠️</div>
+            <p>{{ bannersError }}</p>
+            <button @click="loadBannersData" class="btn btn-primary">Reintentar</button>
+          </div>
+
+          <!-- Table -->
+          <div v-else class="cat-table-container">
+            <table class="cat-table">
+              <thead>
+                <tr>
+                  <th class="col-img">Imagen</th>
+                  <th class="col-name">Nombre</th>
+                  <th class="col-order">Orden</th>
+                  <th class="col-link">Enlace</th>
+                  <th class="col-status">Estado</th>
+                  <th class="col-actions">Acciones</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="banner in filteredBanners" :key="banner.id">
+                  <td class="col-img">
+                    <div class="banner-thumb">
+                      <img v-if="banner.content?.url" :src="banner.content.url" :alt="banner.name" />
+                      <span v-else class="cat-thumb-placeholder">🖼️</span>
+                    </div>
+                  </td>
+                  <td class="col-name">
+                    <span class="cat-name-text">{{ banner.name }}</span>
+                  </td>
+                  <td class="col-order">{{ banner.sortOrder }}</td>
+                  <td class="col-link">
+                    <a
+                      v-if="banner.content?.link"
+                      :href="banner.content.link"
+                      target="_blank"
+                      rel="noopener"
+                      class="banner-link"
+                    >
+                      {{ banner.content.link }}
+                    </a>
+                    <span v-else class="cat-desc-text">Sin enlace</span>
+                  </td>
+                  <td class="col-status">
+                    <button
+                      class="banner-status-toggle"
+                      :class="{ active: banner.isActive }"
+                      @click="handleToggleBanner(banner.id)"
+                    >
+                      {{ banner.isActive ? 'Activo' : 'Inactivo' }}
+                    </button>
+                  </td>
+                  <td class="col-actions">
+                    <div class="cat-actions">
+                      <button class="cat-action-btn" @click="editBanner(banner)" title="Editar">
+                        <svg
+                          width="15"
+                          height="15"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                        >
+                          <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+                          <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
+                        </svg>
+                      </button>
+                      <button
+                        class="cat-action-btn danger"
+                        @click="handleDeleteBanner(banner.id)"
+                        title="Eliminar"
+                      >
+                        <svg
+                          width="15"
+                          height="15"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                        >
+                          <polyline points="3 6 5 6 21 6" />
+                          <path
+                            d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"
+                          />
+                        </svg>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Empty states -->
+          <div v-if="filteredBanners.length === 0 && !searchBanners" class="empty-state">
+            <div class="empty-icon">🖼️</div>
+            <h3>No hay banners</h3>
+            <p>Crea banners para promocionar tus productos</p>
+            <button class="btn btn-primary" @click="showBannerForm = true">
+              Crear Primer Banner
+            </button>
+          </div>
+          <div v-else-if="filteredBanners.length === 0 && searchBanners" class="empty-state">
+            <div class="empty-icon">🔍</div>
+            <h3>No se encontraron resultados</h3>
+            <p>No hay banners que coincidan con "{{ searchBanners }}"</p>
+            <button class="btn btn-secondary" @click="searchBanners = ''">Limpiar búsqueda</button>
+          </div>
+        </div>
+
         <!-- ========== SALES ========== -->
         <div v-if="currentSection === 'sales'">
           <div class="section-top">
@@ -1192,14 +1427,14 @@
               <div class="stat-card">
                 <div
                   class="stat-icon"
-                  style="background: linear-gradient(135deg, #ffd84d, #ff8e8e)"
+                  style="background: #003d1f"
                 >
                   <svg
                     width="22"
                     height="22"
                     viewBox="0 0 24 24"
                     fill="none"
-                    stroke="#3D2B1F"
+                    stroke="#FFFFFF"
                     stroke-width="2"
                   >
                     <circle cx="9" cy="21" r="1" />
@@ -1215,14 +1450,14 @@
               <div class="stat-card">
                 <div
                   class="stat-icon"
-                  style="background: linear-gradient(135deg, #ffd84d, #ff8e8e)"
+                  style="background: #003d1f"
                 >
                   <svg
                     width="22"
                     height="22"
                     viewBox="0 0 24 24"
                     fill="none"
-                    stroke="#3D2B1F"
+                    stroke="#FFFFFF"
                     stroke-width="2"
                   >
                     <circle cx="12" cy="12" r="10" />
@@ -1237,14 +1472,14 @@
               <div class="stat-card">
                 <div
                   class="stat-icon"
-                  style="background: linear-gradient(135deg, #ffd84d, #ff8e8e)"
+                  style="background: #003d1f"
                 >
                   <svg
                     width="22"
                     height="22"
                     viewBox="0 0 24 24"
                     fill="none"
-                    stroke="#3D2B1F"
+                    stroke="#FFFFFF"
                     stroke-width="2"
                   >
                     <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
@@ -1259,14 +1494,14 @@
               <div class="stat-card">
                 <div
                   class="stat-icon"
-                  style="background: linear-gradient(135deg, #ffd84d, #ff8e8e)"
+                  style="background: #003d1f"
                 >
                   <svg
                     width="22"
                     height="22"
                     viewBox="0 0 24 24"
                     fill="none"
-                    stroke="#3D2B1F"
+                    stroke="#FFFFFF"
                     stroke-width="2"
                   >
                     <line x1="12" y1="1" x2="12" y2="23" />
@@ -1557,6 +1792,15 @@
               />
             </div>
             <div class="form-group">
+              <label>SKU</label>
+              <input
+                v-model="productForm.sku"
+                type="text"
+                class="form-input"
+                placeholder="Ej: DONACION"
+              />
+            </div>
+            <div class="form-group">
               <label>Descripción</label>
               <textarea
                 v-model="productForm.description"
@@ -1567,7 +1811,7 @@
             </div>
             <div class="form-row">
               <div class="form-group">
-                <label>Precio *</label>
+                <label>Precio Base *</label>
                 <div class="price-input">
                   <span class="currency">$</span>
                   <input
@@ -1581,19 +1825,22 @@
                 </div>
               </div>
               <div class="form-group">
-                <label>Precio Original (descuento)</label>
-                <div class="price-input">
-                  <span class="currency">$</span>
-                  <input
-                    :value="formatPriceInput(productForm.originalPrice)"
-                    @input="handlePriceInput($event, 'originalPrice')"
-                    type="text"
-                    class="form-input"
-                    placeholder="0"
-                  />
-                </div>
+                <label>Descuento (%)</label>
+                <input
+                  :value="discountPercent === 0 ? '' : discountPercent"
+                  @input="handleDiscountInput($event)"
+                  type="number"
+                  min="0"
+                  max="90"
+                  class="form-input"
+                  placeholder="0"
+                />
               </div>
             </div>
+            <p v-if="discountPercent > 0" class="form-help" style="margin-top: -8px">
+              Precio final: <strong>${{ formatPriceInput(productFinalPrice) }}</strong>
+              (Descuento: {{ discountPercent }}%)
+            </p>
             <div class="form-row">
               <div class="form-group">
                 <label>Categoría *</label>
@@ -1613,6 +1860,35 @@
                 </select>
               </div>
             </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label>Subcategoría</label>
+                <select
+                  v-model="productSubcategory"
+                  class="form-input"
+                  :disabled="productSubcategoryOptions.length === 0"
+                >
+                  <option value="">
+                    {{
+                      productSubcategoryOptions.length === 0
+                        ? 'La categoría no tiene subcategorías'
+                        : 'Ninguna'
+                    }}
+                  </option>
+                  <option v-for="sub in productSubcategoryOptions" :key="sub" :value="sub">
+                    {{ sub }}
+                  </option>
+                </select>
+                <p class="form-help">Se cargan desde la subcategoría de la categoría elegida</p>
+              </div>
+              <div class="form-group">
+                <label style="visibility: hidden">IVA</label>
+                <label class="checkbox-label">
+                  <input type="checkbox" v-model="productAplicaIva" />
+                  <span>Aplica IVA (19%)</span>
+                </label>
+              </div>
+            </div>
             <div class="form-group">
               <label class="checkbox-label">
                 <input type="checkbox" v-model="productForm.isShowcase" />
@@ -1623,17 +1899,29 @@
               </p>
             </div>
             <div class="form-group">
-              <label>Tallas Disponibles</label>
+              <label>Variantes (Color)</label>
               <div class="materials-grid">
                 <button
-                  v-for="material in materialOptions"
-                  :key="material"
+                  v-for="variant in variantOptions"
+                  :key="variant"
                   type="button"
                   class="material-chip"
-                  :class="{ selected: isMaterialSelected(material) }"
-                  @click="toggleProductMaterial(material)"
+                  :class="{ selected: isMaterialSelected(variant) }"
+                  @click="toggleProductMaterial(variant)"
                 >
-                  {{ material }}
+                  {{ variant }}
+                </button>
+              </div>
+              <div class="image-url-row" style="margin-top: 10px">
+                <input
+                  v-model="newVariant"
+                  type="text"
+                  class="form-input"
+                  placeholder="Agregar variante personalizada (Ej: Colombia)"
+                  @keydown.enter.prevent="addCustomVariant"
+                />
+                <button type="button" class="btn btn-secondary btn-sm" @click="addCustomVariant">
+                  + Agregar
                 </button>
               </div>
               <div v-if="productForm.colors.length > 0" class="selected-materials">
@@ -1681,8 +1969,8 @@
                       width="14"
                       height="14"
                       viewBox="0 0 24 24"
-                      :fill="idx === mainImageIndex ? '#FFD84D' : 'none'"
-                      :stroke="idx === mainImageIndex ? '#FFD84D' : '#9CA3AF'"
+                      :fill="idx === mainImageIndex ? '#D7AA67' : 'none'"
+                      :stroke="idx === mainImageIndex ? '#D7AA67' : '#9CA3AF'"
                       stroke-width="2"
                     >
                       <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
@@ -1777,18 +2065,11 @@
                 <p>Pega URLs de imágenes para ver la vista previa</p>
               </div>
             </div>
-            <div
-              v-if="productForm.originalPrice && productForm.originalPrice > productForm.price"
-              class="discount-info"
-            >
+            <div v-if="discountPercent > 0" class="discount-info">
               <span class="discount-badge"
-                >💰 Descuento:
-                {{
-                  Math.round(
-                    ((productForm.originalPrice - productForm.price) / productForm.originalPrice) *
-                      100,
-                  )
-                }}%</span
+                >💰 Descuento: {{ discountPercent }}% — Precio final: ${{
+                  formatPriceInput(productFinalPrice)
+                }}</span
               >
             </div>
             <div class="form-actions">
@@ -1838,6 +2119,43 @@
             <div class="form-group">
               <label>Nombre de la Categoría</label>
               <input v-model="categoryForm.name" type="text" class="form-input" required />
+            </div>
+            <div class="form-group">
+              <label>Subcategoría</label>
+              <div class="image-urls">
+                <div
+                  v-for="(_, index) in categorySubcategories"
+                  :key="index"
+                  class="image-url-row"
+                >
+                  <input
+                    :value="categorySubcategories[index]"
+                    @input="
+                      (e) =>
+                        updateCategorySubcategory(index, (e.target as HTMLInputElement).value)
+                    "
+                    type="text"
+                    class="form-input"
+                    placeholder="Ej: Gorras, Manillas, Camisetas..."
+                  />
+                  <button
+                    type="button"
+                    class="btn btn-secondary btn-sm"
+                    @click="removeCategorySubcategory(index)"
+                    :disabled="categorySubcategories.length <= 1"
+                  >
+                    ✕
+                  </button>
+                </div>
+              </div>
+              <button
+                type="button"
+                class="btn btn-secondary btn-sm"
+                @click="addCategorySubcategory"
+                style="margin-top: 8px"
+              >
+                + Agregar otra subcategoría
+              </button>
             </div>
             <div class="form-group">
               <label>Descripción</label>
@@ -1978,6 +2296,75 @@
       </div>
     </div>
 
+    <!-- Banner Form Modal -->
+    <div v-if="showBannerForm" class="modal-overlay" @click="closeBannerForm">
+      <div class="modal" @click.stop>
+        <div class="modal-header">
+          <h3>{{ editingBanner ? 'Editar Banner' : 'Nuevo Banner' }}</h3>
+          <button class="modal-close" @click="closeBannerForm">✕</button>
+        </div>
+        <div class="modal-body">
+          <form @submit.prevent="saveBanner">
+            <div class="form-group">
+              <label>Nombre del Banner</label>
+              <input v-model="bannerForm.name" type="text" class="form-input" required />
+            </div>
+            <div class="form-group">
+              <label>Imagen del Banner (URL)</label>
+              <input
+                v-model="bannerForm.imageUrl"
+                type="text"
+                class="form-input"
+                placeholder="https://ejemplo.com/banner.jpg"
+              />
+              <div
+                v-if="bannerForm.imageUrl.trim()"
+                class="images-preview-grid"
+                style="margin-top: 12px"
+              >
+                <div class="image-preview-item">
+                  <img :src="bannerForm.imageUrl" alt="Preview banner" />
+                </div>
+              </div>
+            </div>
+            <div class="form-group">
+              <label>Enlace (opcional)</label>
+              <input
+                v-model="bannerForm.link"
+                type="text"
+                class="form-input"
+                placeholder="/productos o https://ejemplo.com"
+              />
+            </div>
+            <div class="form-group">
+              <label>Orden de visualización</label>
+              <input
+                v-model.number="bannerForm.sortOrder"
+                type="number"
+                class="form-input"
+                min="0"
+                placeholder="0"
+              />
+            </div>
+            <div class="form-group">
+              <label class="banner-active-label">
+                <input v-model="bannerForm.isActive" type="checkbox" />
+                <span>Banner activo (visible en la tienda)</span>
+              </label>
+            </div>
+            <div class="form-actions">
+              <button type="button" class="btn btn-secondary" @click="closeBannerForm">
+                Cancelar
+              </button>
+              <button type="submit" class="btn btn-primary">
+                {{ editingBanner ? 'Actualizar' : 'Crear' }}
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
     <!-- Confirm Modal -->
     <div v-if="confirmModal.open" class="modal-overlay" @click.self="confirmModal.onCancel()">
       <div class="modal confirm-modal">
@@ -1987,7 +2374,7 @@
             height="48"
             viewBox="0 0 24 24"
             fill="none"
-            stroke="#D4A017"
+            stroke="#C89A56"
             stroke-width="2"
           >
             <circle cx="12" cy="12" r="10" />
@@ -2160,9 +2547,11 @@ import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useProducts } from '@/composables/useProducts'
 import { useBrands } from '@/composables/useBrands'
+import { useBanners } from '@/composables/useBanners'
 import type { Product } from '@/types/ProductType'
 import type { Category, CreateCategoryRequest } from '@/types/CategoryType'
 import type { Brand, CreateBrandRequest } from '@/types/BrandType'
+import type { Banner, BannerContent, CreateBannerRequest } from '@/types/BannerType'
 import { paymentService } from '@/services/api/paymentService'
 import type { Purchase, ProductPaymentItem } from '@/services/api/paymentService'
 import { authService } from '@/services/api/authService'
@@ -2231,44 +2620,49 @@ const navItems = [
     label: 'Pedidos',
     icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>',
   },
+  {
+    id: 'banners',
+    label: 'Banners',
+    icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" /><path d="m3 15 5-5 4 4 3-3 6 6"/></svg>',
+  },
 ]
 
 const dashboardStats = computed(() => [
   {
     label: 'Productos',
     value: products.value.length.toString(),
-    icon: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#3D2B1F" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>',
-    iconBg: 'linear-gradient(135deg, #FFD84D, #FF8E8E)',
+    icon: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>',
+    iconBg: '#003D1F',
   },
   {
     label: 'Categorías',
     value: categories.value.length.toString(),
-    icon: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#3D2B1F" stroke-width="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>',
-    iconBg: 'linear-gradient(135deg, #FFD84D, #FF8E8E)',
+    icon: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>',
+    iconBg: '#003D1F',
   },
   {
     label: 'Ventas',
     value: `$${totalRevenue.value.toLocaleString()}`,
-    icon: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#3D2B1F" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>',
-    iconBg: 'linear-gradient(135deg, #FFD84D, #FF8E8E)',
+    icon: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>',
+    iconBg: '#003D1F',
   },
   {
     label: 'Pedidos',
     value: totalSalesCount.value.toString(),
-    icon: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#3D2B1F" stroke-width="2"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>',
-    iconBg: 'linear-gradient(135deg, #FFD84D, #FF8E8E)',
+    icon: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>',
+    iconBg: '#003D1F',
   },
 ])
 
 const categoryColors = [
-  '#FFD84D',
-  '#FF8E8E',
-  '#8B6914',
-  '#A0522D',
-  '#D2691E',
-  '#DAA520',
-  '#F4A460',
-  '#DEB887',
+  '#005B35',
+  '#D7AA67',
+  '#003D1F',
+  '#C89A56',
+  '#6B9E7E',
+  '#E2C795',
+  '#40795C',
+  '#A68865',
 ]
 
 const productsByCategory = computed(() => {
@@ -2294,11 +2688,11 @@ const productsByCategory = computed(() => {
 
 const productsByPrice = computed(() => {
   const ranges = [
-    { label: '$0 - $20k', min: 0, max: 20000, color: '#FFD84D' },
-    { label: '$20k - $50k', min: 20000, max: 50000, color: '#FF8E8E' },
-    { label: '$50k - $100k', min: 50000, max: 100000, color: '#8B6914' },
-    { label: '$100k - $200k', min: 100000, max: 200000, color: '#A0522D' },
-    { label: '$200k+', min: 200000, max: Infinity, color: '#D2691E' },
+    { label: '$0 - $20k', min: 0, max: 20000, color: '#D7AA67' },
+    { label: '$20k - $50k', min: 20000, max: 50000, color: '#C89A56' },
+    { label: '$50k - $100k', min: 50000, max: 100000, color: '#6B9E7E' },
+    { label: '$100k - $200k', min: 100000, max: 200000, color: '#00633D' },
+    { label: '$200k+', min: 200000, max: Infinity, color: '#003D1F' },
   ]
   const counts = ranges.map((r) => ({
     ...r,
@@ -2381,6 +2775,7 @@ onMounted(async () => {
   await loadProducts()
   await loadPurchases()
   await loadBrandsData()
+  await loadBannersData()
   document.addEventListener('click', onCategoryDropdownDocumentClick)
 })
 
@@ -2392,6 +2787,9 @@ watch(
   categories,
   (newCategories) => {
     console.log('Categorías:', newCategories.length)
+    newCategories.forEach((c) =>
+      console.log(`[cat ${c.id}] ${c.name} → extraData:`, c.extraData),
+    )
   },
   { deep: true },
 )
@@ -2479,6 +2877,7 @@ const loadPurchases = async () => {
 
 const productForm = ref({
   name: '',
+  sku: '',
   description: '',
   price: 0,
   originalPrice: 0,
@@ -2491,9 +2890,106 @@ const productForm = ref({
 
 const getPreviewUrl = (url: string) => url || ''
 
-const materialOptions = ['Bebe', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'T8', 'T9', 'T10', 'Otro']
+const variantOptions = ['Morado', 'Azul', 'Verde', 'Gris', 'Colombia']
+const newVariant = ref('')
+const discountPercent = ref(0)
+const productSubcategory = ref('')
+const productAplicaIva = ref(false)
+
+// El extraData del producto guarda subcategoría e IVA (puede venir como objeto o string JSON)
+const getProductExtraData = (product: Product | null): Record<string, unknown> => {
+  const raw = product?.extraData
+  if (typeof raw === 'string') {
+    try {
+      return JSON.parse(raw)
+    } catch {
+      return {}
+    }
+  }
+  if (raw && typeof raw === 'object') {
+    return raw
+  }
+  return {}
+}
+
+const selectedProductCategory = computed(() =>
+  categories.value.find((c) => c.id === productForm.value.category) || null,
+)
+
+const productSubcategoryOptions = computed(() =>
+  selectedProductCategory.value ? getCategorySubcategoryList(selectedProductCategory.value) : [],
+)
+
+const productFinalPrice = computed(() => {
+  const base = productForm.value.price
+  const d = Math.min(Math.max(discountPercent.value, 0), 90)
+  return d > 0 ? Math.round(base * (1 - d / 100)) : base
+})
+
+const handleDiscountInput = (event: Event) => {
+  const raw = (event.target as HTMLInputElement).value.replace(/[^\d]/g, '')
+  discountPercent.value = raw ? Math.min(parseInt(raw, 10), 90) : 0
+}
+
+const addCustomVariant = () => {
+  const value = newVariant.value.trim()
+  if (!value) return
+  if (!isMaterialSelected(value)) productForm.value.colors.push(value)
+  newVariant.value = ''
+}
+
+// Si cambia la categoría del producto y la subcategoría elegida ya no existe, se limpia
+watch(
+  () => productForm.value.category,
+  () => {
+    if (
+      productSubcategory.value &&
+      !productSubcategoryOptions.value.includes(productSubcategory.value)
+    ) {
+      productSubcategory.value = ''
+    }
+  },
+)
+
 const categoryForm = ref<CreateCategoryRequest>({ name: '', description: '' })
+const categorySubcategories = ref<string[]>([''])
 const categoryImageUrls = ref<string[]>([''])
+
+// La subcategoría se guarda dentro del campo extraData de la tabla categories
+const getCategorySubcategoryList = (category: Category): string[] => {
+  const cat = category as unknown as Record<string, unknown>
+  let raw: unknown = cat.extraData ?? cat.extra_data
+
+  // Puede venir como string JSON (posiblemente doble-encoded)
+  for (let i = 0; i < 2 && typeof raw === 'string'; i++) {
+    try {
+      raw = JSON.parse(raw)
+    } catch {
+      raw = {}
+    }
+  }
+
+  let data: Record<string, unknown> = {}
+  if (raw && typeof raw === 'object') data = raw as Record<string, unknown>
+
+  const sub = data.subcategory ?? data.subcategories
+  if (Array.isArray(sub)) return sub.filter((s): s is string => typeof s === 'string' && s.trim() !== '').map((s) => s.trim())
+  if (typeof sub === 'string') return sub.split(',').map((s) => s.trim()).filter(Boolean)
+  return []
+}
+
+const getCategorySubcategory = (category: Category): string =>
+  getCategorySubcategoryList(category).join(', ')
+
+const addCategorySubcategory = () => {
+  categorySubcategories.value.push('')
+}
+const updateCategorySubcategory = (index: number, value: string) => {
+  categorySubcategories.value[index] = value
+}
+const removeCategorySubcategory = (index: number) => {
+  categorySubcategories.value.splice(index, 1)
+}
 
 const {
   brands,
@@ -2664,7 +3160,10 @@ const filteredCategories = computed(() => {
   if (searchCategories.value.trim()) {
     const q = searchCategories.value.toLowerCase().trim()
     result = result.filter(
-      (c) => c.name.toLowerCase().includes(q) || c.description?.toLowerCase().includes(q),
+      (c) =>
+        c.name.toLowerCase().includes(q) ||
+        c.description?.toLowerCase().includes(q) ||
+        getCategorySubcategoryList(c).some((s) => s.toLowerCase().includes(q)),
     )
   }
   return result
@@ -2747,12 +3246,23 @@ const formatDateTime = (date: Date) =>
 const getProductsInCategory = (categoryId: string) =>
   products.value.filter((p) => String(p.category) === String(categoryId)).length
 
+const totalProductsInCategories = computed(() =>
+  categories.value.reduce((acc, c) => acc + getProductsInCategory(c.id), 0),
+)
+
+const emptyCategoriesCount = computed(
+  () => categories.value.filter((c) => getProductsInCategory(c.id) === 0).length,
+)
+
 const editProduct = (product: Product) => {
   editingProduct.value = product
+  const extra = getProductExtraData(product)
+  const hasDiscount = Boolean(product.originalPrice && product.originalPrice > product.price)
   productForm.value = {
     name: product.name,
+    sku: product.sku || '',
     description: product.description,
-    price: product.price,
+    price: hasDiscount ? (product.originalPrice as number) : product.price,
     originalPrice: product.originalPrice || 0,
     images: product.images && product.images.length > 0 ? [...product.images] : [''],
     category: product.category,
@@ -2760,6 +3270,11 @@ const editProduct = (product: Product) => {
     colors: product.colors ? [...product.colors] : [],
     isShowcase: product.isShowcase || false,
   }
+  discountPercent.value = hasDiscount
+    ? Math.round(((product.originalPrice! - product.price) / product.originalPrice!) * 100)
+    : 0
+  productSubcategory.value = typeof extra.subcategory === 'string' ? extra.subcategory : ''
+  productAplicaIva.value = Boolean(extra.aplicaIva)
   mainImageIndex.value = 0
   showProductForm.value = true
 }
@@ -2770,6 +3285,9 @@ const editCategory = (category: Category) => {
     description: category.description || '',
     imageUrls: category.imageUrls || [],
   }
+  categorySubcategories.value = getCategorySubcategoryList(category).length
+    ? getCategorySubcategoryList(category)
+    : ['']
   categoryImageUrls.value =
     category.imageUrls && category.imageUrls.length > 0 ? [...category.imageUrls] : ['']
   showCategoryForm.value = true
@@ -2861,9 +3379,21 @@ const handlePriceInput = (event: Event, field: 'price' | 'originalPrice') => {
 const savingProduct = ref(false)
 
 const saveProduct = async () => {
+  const base = productForm.value.price
+  const d = Math.min(Math.max(Math.round(discountPercent.value), 0), 90)
+  const finalPrice = d > 0 ? Math.round(base * (1 - d / 100)) : base
+  const previousExtra = getProductExtraData(editingProduct.value)
   const payload = {
     ...productForm.value,
+    price: finalPrice,
+    originalPrice: d > 0 ? base : 0,
+    sku: productForm.value.sku.trim().toUpperCase() || undefined,
     images: productForm.value.images.map((i) => i.trim()).filter(Boolean),
+    extraData: {
+      ...previousExtra,
+      subcategory: productSubcategory.value.trim(),
+      aplicaIva: productAplicaIva.value,
+    },
   }
   if (editingProduct.value) {
     if (
@@ -2893,10 +3423,20 @@ const saveProduct = async () => {
 
 const saveCategory = async () => {
   const urls = categoryImageUrls.value.map((i) => i.trim()).filter(Boolean)
+  const subs = categorySubcategories.value.map((s) => s.trim()).filter(Boolean)
+  const previousExtra =
+    typeof editingCategory.value?.extraData === 'object' &&
+    editingCategory.value?.extraData !== null
+      ? editingCategory.value.extraData
+      : {}
   const payload: CreateCategoryRequest = {
     name: categoryForm.value.name,
     description: categoryForm.value.description,
     imageUrls: urls.length > 0 ? urls : undefined,
+    extraData: {
+      ...previousExtra,
+      subcategory: subs.length === 1 ? subs[0] : subs,
+    },
   }
   if (editingCategory.value) {
     if (
@@ -2918,6 +3458,7 @@ const closeProductForm = () => {
   editingProduct.value = null
   productForm.value = {
     name: '',
+    sku: '',
     description: '',
     price: 0,
     originalPrice: 0,
@@ -2927,12 +3468,17 @@ const closeProductForm = () => {
     colors: [],
     isShowcase: false,
   }
+  newVariant.value = ''
+  discountPercent.value = 0
+  productSubcategory.value = ''
+  productAplicaIva.value = false
 }
 
 const closeCategoryForm = () => {
   showCategoryForm.value = false
   editingCategory.value = null
   categoryForm.value = { name: '', description: '' }
+  categorySubcategories.value = ['']
   categoryImageUrls.value = ['']
 }
 
@@ -3010,6 +3556,103 @@ const removeBrandImageUrl = (index: number) => {
   if (brandImageUrls.value.length === 0) brandImageUrls.value = ['']
 }
 
+// ===== BANNERS =====
+const {
+  banners,
+  loading: bannersLoading,
+  error: bannersError,
+  loadBanners,
+  createBanner,
+  updateBanner,
+  deleteBanner,
+  toggleBannerActive,
+} = useBanners()
+
+const showBannerForm = ref(false)
+const editingBanner = ref<Banner | null>(null)
+const searchBanners = ref('')
+const bannerForm = ref({
+  name: '',
+  imageUrl: '',
+  link: '',
+  sortOrder: 0,
+  isActive: true,
+})
+
+const loadBannersData = async () => {
+  await loadBanners({ all: true })
+}
+
+const filteredBanners = computed(() => {
+  if (!searchBanners.value.trim()) return banners.value
+  const q = searchBanners.value.toLowerCase().trim()
+  return banners.value.filter(
+    (b) => b.name.toLowerCase().includes(q) || b.content?.link?.toLowerCase().includes(q),
+  )
+})
+
+const activeBannersCount = computed(
+  () => banners.value.filter((b) => b.isActive).length,
+)
+
+const editBanner = (banner: Banner) => {
+  editingBanner.value = banner
+  bannerForm.value = {
+    name: banner.name,
+    imageUrl: banner.content?.url || '',
+    link: banner.content?.link || '',
+    sortOrder: banner.sortOrder ?? 0,
+    isActive: banner.isActive,
+  }
+  showBannerForm.value = true
+}
+
+const handleDeleteBanner = async (id: string) => {
+  const msg = '¿Estás seguro de eliminar este banner?'
+  if (await showConfirm('Eliminar banner', msg)) await deleteBanner(id)
+}
+
+const handleToggleBanner = async (id: string) => {
+  await toggleBannerActive(id)
+}
+
+const saveBanner = async () => {
+  const content: BannerContent | undefined = bannerForm.value.imageUrl.trim()
+    ? {
+        url: bannerForm.value.imageUrl.trim(),
+        link: bannerForm.value.link.trim() || undefined,
+      }
+    : undefined
+  const payload: CreateBannerRequest = {
+    name: bannerForm.value.name,
+    content,
+    isActive: bannerForm.value.isActive,
+    sortOrder: Number(bannerForm.value.sortOrder) || 0,
+  }
+  if (editingBanner.value) {
+    if (
+      !(await showConfirm('Actualizar banner', `¿Actualizar banner "${editingBanner.value.name}"?`))
+    )
+      return
+    await updateBanner(editingBanner.value.id, payload)
+  } else {
+    await createBanner(payload)
+  }
+  closeBannerForm()
+}
+
+const closeBannerForm = () => {
+  showBannerForm.value = false
+  editingBanner.value = null
+  bannerForm.value = {
+    name: '',
+    imageUrl: '',
+    link: '',
+    sortOrder: 0,
+    isActive: true,
+  }
+}
+
 // Cotizaciones WhatsApp
 const whatsappQuotes = ref([
   {
@@ -3064,14 +3707,14 @@ const openWhatsApp = (quote: { phone: string; name: string }) => {
 }
 
 .admin-layout {
-  --c-primary: #ffd84d;
-  --c-primary-hover: #8b6914;
-  --c-accent: #ff8e8e;
-  --c-black: #3d2b1f;
-  --c-dark: #5c3d1a;
-  --c-sidebar: #fff8e8;
+  --c-primary: #d7aa67;
+  --c-primary-hover: #c89a56;
+  --c-accent: #005b35;
+  --c-black: #283734;
+  --c-dark: #003d1f;
+  --c-sidebar: #003d1f;
   --c-white: #ffffff;
-  --c-light: #f5f5f5;
+  --c-light: #f6f3ea;
   --c-gray: #6b7280;
   --c-gray-light: #9ca3af;
   --c-border: #e5e7eb;
@@ -3106,30 +3749,28 @@ const openWhatsApp = (quote: { phone: string; name: string }) => {
 
 .sidebar-header {
   padding: 24px 20px 16px;
-  border-bottom: 1px solid rgba(139, 105, 20, 0.1);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
 }
 
 .sidebar-logo {
   display: flex;
   align-items: center;
+  justify-content: center;
 }
 
 .logo-img {
-  height: 52px;
-  width: auto;
-  object-fit: contain;
-}
-
-.logo-pollito {
-  height: 40px;
-  width: 40px;
-  object-fit: contain;
-  margin-right: 6px;
+  height: 96px;
+  width: 96px;
+  object-fit: cover;
+  border-radius: 50%;
+  background: #fdf6e9;
+  padding: 4px;
+  border: 2px solid rgba(215, 170, 103, 0.5);
 }
 
 .sidebar-subtitle {
   font-size: 0.7rem;
-  color: #8b6914;
+  color: #d7aa67;
   margin-top: 4px;
   text-transform: uppercase;
   letter-spacing: 0.5px;
@@ -3151,7 +3792,7 @@ const openWhatsApp = (quote: { phone: string; name: string }) => {
   border-radius: 10px;
   border: none;
   background: none;
-  color: #5c3d1a;
+  color: rgba(255, 255, 255, 0.78);
   font-size: 0.88rem;
   font-weight: 500;
   cursor: pointer;
@@ -3161,13 +3802,13 @@ const openWhatsApp = (quote: { phone: string; name: string }) => {
 }
 
 .nav-item:hover {
-  background: rgba(255, 216, 77, 0.15);
-  color: #3d2b1f;
+  background: rgba(215, 170, 103, 0.18);
+  color: #ffffff;
 }
 
 .nav-item.active {
   background: var(--c-primary);
-  color: #3d2b1f;
+  color: #003d1f;
   font-weight: 600;
 }
 
@@ -3180,7 +3821,7 @@ const openWhatsApp = (quote: { phone: string; name: string }) => {
 }
 
 .nav-item.active .nav-icon {
-  color: #3d2b1f;
+  color: #003d1f;
 }
 
 .nav-badge {
@@ -3197,11 +3838,11 @@ const openWhatsApp = (quote: { phone: string; name: string }) => {
 
 .sidebar-footer {
   padding: 16px 10px 20px;
-  border-top: 1px solid rgba(139, 105, 20, 0.1);
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
 }
 
 .logout {
-  color: #8b6914;
+  color: rgba(255, 255, 255, 0.78);
 }
 .logout:hover {
   background: rgba(239, 68, 68, 0.12);
@@ -3210,7 +3851,7 @@ const openWhatsApp = (quote: { phone: string; name: string }) => {
 
 .copyright {
   font-size: 0.65rem;
-  color: #8b6914;
+  color: rgba(255, 255, 255, 0.55);
   text-align: center;
   line-height: 1.5;
   margin-top: 12px;
@@ -3274,7 +3915,7 @@ const openWhatsApp = (quote: { phone: string; name: string }) => {
 .home-btn:hover {
   border-color: var(--c-primary);
   color: var(--c-primary);
-  background: rgba(244, 180, 0, 0.04);
+  background: rgba(0, 61, 31, 0.05);
 }
 
 .topbar-search {
@@ -3306,7 +3947,7 @@ const openWhatsApp = (quote: { phone: string; name: string }) => {
 .topbar-search .search-input:focus {
   border-color: var(--c-primary);
   background: var(--c-white);
-  box-shadow: 0 0 0 3px rgba(255, 216, 77, 0.1);
+  box-shadow: 0 0 0 3px rgba(215, 170, 103, 0.1);
 }
 .topbar-search .search-input::placeholder {
   color: var(--c-gray-light);
@@ -3780,7 +4421,7 @@ const openWhatsApp = (quote: { phone: string; name: string }) => {
 
 .featured-bar-fill {
   height: 100%;
-  background: linear-gradient(90deg, #ffd84d, #ff8e8e);
+  background: linear-gradient(90deg, #d7aa67, #005b35);
   border-radius: 4px;
   transition: width 0.6s ease;
 }
@@ -3940,7 +4581,7 @@ const openWhatsApp = (quote: { phone: string; name: string }) => {
   cursor: pointer;
 }
 .card-footer-btn:hover {
-  background: rgba(255, 216, 77, 0.04);
+  background: rgba(215, 170, 103, 0.04);
 }
 
 /* ===== TOP PRODUCTS ===== */
@@ -4163,7 +4804,7 @@ const openWhatsApp = (quote: { phone: string; name: string }) => {
 }
 .search-field:focus {
   border-color: var(--c-primary);
-  box-shadow: 0 0 0 3px rgba(255, 216, 77, 0.1);
+  box-shadow: 0 0 0 3px rgba(215, 170, 103, 0.1);
 }
 .search-field::placeholder {
   color: var(--c-gray-light);
@@ -4425,7 +5066,7 @@ const openWhatsApp = (quote: { phone: string; name: string }) => {
 }
 
 .cat-stats-cards {
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(3, 1fr);
 }
 
 .cat-stat-card-full {
@@ -4443,7 +5084,7 @@ const openWhatsApp = (quote: { phone: string; name: string }) => {
 }
 
 .cat-stat-icon.yellow {
-  background: rgba(255, 216, 77, 0.12);
+  background: rgba(215, 170, 103, 0.12);
   color: var(--c-primary);
 }
 .cat-stat-icon.green {
@@ -4580,7 +5221,7 @@ const openWhatsApp = (quote: { phone: string; name: string }) => {
 }
 
 .cat-table tbody tr:hover {
-  background: rgba(255, 216, 77, 0.02);
+  background: rgba(215, 170, 103, 0.02);
 }
 .cat-table tbody tr:last-child td {
   border-bottom: none;
@@ -4623,6 +5264,71 @@ const openWhatsApp = (quote: { phone: string; name: string }) => {
   font-size: 1.2rem;
 }
 
+.banner-thumb {
+  width: 96px;
+  height: 48px;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid var(--c-border);
+  background: var(--c-light);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.banner-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.banner-link {
+  font-size: 0.82rem;
+  color: var(--c-accent);
+  text-decoration: none;
+  word-break: break-all;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  max-width: 220px;
+}
+.banner-link:hover {
+  text-decoration: underline;
+}
+
+.banner-status-toggle {
+  border: 1px solid var(--c-border);
+  background: var(--c-light);
+  color: var(--c-gray);
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 4px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.banner-status-toggle.active {
+  background: rgba(0, 91, 53, 0.1);
+  border-color: rgba(0, 91, 53, 0.35);
+  color: #005b35;
+}
+
+.banner-active-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.85rem;
+  color: var(--c-black);
+  cursor: pointer;
+}
+.banner-active-label input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--c-dark);
+  cursor: pointer;
+}
+
 .cat-name-text {
   font-weight: 600;
   color: var(--c-black);
@@ -4636,6 +5342,30 @@ const openWhatsApp = (quote: { phone: string; name: string }) => {
   -webkit-box-orient: vertical;
   overflow: hidden;
   max-width: 280px;
+}
+
+.cat-subchips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-width: 280px;
+}
+
+.cat-subchip {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #f3ede3;
+  color: #7a5c2e;
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.cat-no-sub {
+  color: var(--c-gray);
 }
 
 .cat-status-badge {
@@ -4814,7 +5544,7 @@ const openWhatsApp = (quote: { phone: string; name: string }) => {
 }
 
 .data-table tbody tr:hover {
-  background: rgba(255, 216, 77, 0.02);
+  background: rgba(215, 170, 103, 0.02);
 }
 .data-table tbody tr:last-child td {
   border-bottom: none;
@@ -5098,7 +5828,7 @@ const openWhatsApp = (quote: { phone: string; name: string }) => {
 }
 .form-input:focus {
   border-color: var(--c-primary);
-  box-shadow: 0 0 0 3px rgba(255, 216, 77, 0.1);
+  box-shadow: 0 0 0 3px rgba(215, 170, 103, 0.1);
 }
 .form-input::placeholder {
   color: var(--c-gray-light);
@@ -5162,7 +5892,7 @@ const openWhatsApp = (quote: { phone: string; name: string }) => {
   border-color: var(--c-primary);
 }
 .material-chip.selected {
-  background: rgba(255, 216, 77, 0.1);
+  background: rgba(215, 170, 103, 0.1);
   border-color: var(--c-primary);
   color: var(--c-primary);
 }
@@ -5186,8 +5916,8 @@ const openWhatsApp = (quote: { phone: string; name: string }) => {
   align-items: center;
   gap: 4px;
   padding: 2px 8px;
-  background: rgba(255, 216, 77, 0.15);
-  border: 1px solid rgba(255, 216, 77, 0.4);
+  background: rgba(215, 170, 103, 0.15);
+  border: 1px solid rgba(215, 170, 103, 0.4);
   border-radius: 6px;
   font-size: 0.8rem;
   color: var(--c-primary);
@@ -5287,12 +6017,12 @@ const openWhatsApp = (quote: { phone: string; name: string }) => {
   height: 16px;
 }
 .image-main-btn:hover {
-  border-color: #ffd84d;
-  background: #fffbeb;
+  border-color: #d7aa67;
+  background: #fdf6e9;
 }
 .image-main-btn.active {
-  border-color: #ffd84d;
-  background: #ffd84d;
+  border-color: #d7aa67;
+  background: #d7aa67;
 }
 
 .image-add-btn {
@@ -5329,7 +6059,7 @@ const openWhatsApp = (quote: { phone: string; name: string }) => {
 }
 
 .image-preview-item.is-main {
-  border: 2px solid #ffd84d;
+  border: 2px solid #d7aa67;
 }
 
 .image-preview-item img {
@@ -5699,8 +6429,8 @@ const openWhatsApp = (quote: { phone: string; name: string }) => {
   align-items: center;
   margin-top: 16px;
   padding: 14px 16px;
-  background: rgba(255, 216, 77, 0.08);
-  border: 1px solid rgba(255, 216, 77, 0.2);
+  background: rgba(215, 170, 103, 0.08);
+  border: 1px solid rgba(215, 170, 103, 0.2);
   border-radius: 10px;
 }
 

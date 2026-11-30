@@ -8,25 +8,78 @@
         <p><strong>¿Qué sigue?</strong></p>
         <ul>
           <li>Recibirás una notificación cuando se procese tu pago</li>
-          <li>Tus números quedarán reservados temporalmente</li>
+          <li>Tu orden quedó registrada y tu carrito está a salvo</li>
           <li>Puedes verificar el estado en tu correo electrónico</li>
         </ul>
       </div>
       <div class="actions">
         <button @click="goHome" class="btn-primary">Volver al inicio</button>
+        <button @click="goCheckout" class="btn-secondary">Volver al checkout</button>
       </div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import { onMounted, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
+import { paymentService } from '@/services/api/paymentService'
+import { useQuotation } from '@/composables/useQuotation'
 
 const router = useRouter()
+const { clearQuotation } = useQuotation()
 
 const goHome = () => {
   router.push('/')
 }
+
+const goCheckout = () => {
+  router.push('/checkout')
+}
+
+// Polling ligero: si el pago se aprueba mientras el usuario ve esta página,
+// limpiamos el carrito. Mientras siga pendiente, el carrito se conserva.
+let pollTimer: ReturnType<typeof setTimeout> | null = null
+let attempts = 0
+const MAX_POLL_ATTEMPTS = 10
+const POLL_INTERVAL_MS = 5000
+
+const pollPurchaseStatus = async () => {
+  const pendingPurchaseId = sessionStorage.getItem('pendingPurchaseId')
+  if (!pendingPurchaseId) return
+
+  try {
+    const found = await paymentService.getPurchaseById(pendingPurchaseId)
+
+    if (found && (found.status === 'APPROVED' || found.status === 'COMPLETED')) {
+      clearQuotation()
+      sessionStorage.removeItem('pendingPurchaseId')
+      router.push('/payment/success')
+      return
+    }
+
+    if (found && (found.status === 'REJECTED' || found.status === 'CANCELLED')) {
+      // La compra fue rechazada: conservar el carrito para reintento
+      sessionStorage.removeItem('pendingPurchaseId')
+      return
+    }
+
+    if (attempts < MAX_POLL_ATTEMPTS) {
+      attempts++
+      pollTimer = setTimeout(pollPurchaseStatus, POLL_INTERVAL_MS)
+    }
+  } catch (error) {
+    console.error('Error consultando estado de la compra:', error)
+  }
+}
+
+onMounted(() => {
+  pollPurchaseStatus()
+})
+
+onBeforeUnmount(() => {
+  if (pollTimer) clearTimeout(pollTimer)
+})
 </script>
 
 <style scoped>
@@ -129,5 +182,22 @@ p {
 .btn-primary:hover {
   transform: translateY(-2px);
   box-shadow: 0 6px 20px rgba(245, 158, 11, 0.4);
+}
+
+.btn-secondary {
+  background: transparent;
+  color: #cbd5e1;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  padding: 1rem 2rem;
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  margin-left: 0.75rem;
+}
+
+.btn-secondary:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
 }
 </style>

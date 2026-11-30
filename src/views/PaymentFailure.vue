@@ -3,9 +3,12 @@
     <div class="container">
       <div class="error-icon">❌</div>
       <h1>Pago Rechazado</h1>
-      <p>Hubo un problema con tu pago. Por favor, intenta nuevamente o contacta soporte.</p>
+      <p>
+        Hubo un problema con tu pago. No te preocupes: tu carrito está intacto y puedes volver a
+        intentarlo.
+      </p>
       <div class="actions">
-        <button @click="tryAgain" class="btn-primary">Intentar de nuevo</button>
+        <button @click="goCheckout" class="btn-primary">Volver al checkout</button>
         <button @click="goHome" class="btn-secondary">Volver al inicio</button>
       </div>
     </div>
@@ -13,17 +16,23 @@
 </template>
 
 <script setup lang="ts">
+import { onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 
 const router = useRouter()
 
-const tryAgain = () => {
-  router.push('/#number-selection')
+const goCheckout = () => {
+  router.push('/checkout')
 }
 
 const goHome = () => {
   router.push('/')
 }
+
+onMounted(() => {
+  // El carrito se conserva para el reintento; solo se limpia la compra pendiente
+  sessionStorage.removeItem('pendingPurchaseId')
+})
 </script>
 
 <style scoped>

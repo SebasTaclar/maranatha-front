@@ -136,7 +136,7 @@
         @click.self="showSizeModal = false"
       >
         <div class="bg-white rounded-2xl p-5 w-full max-w-xs shadow-xl" @click.stop>
-          <h4 class="font-callisto font-bold text-lg text-pikiitos-brown mb-1">Escoge tu talla</h4>
+          <h4 class="font-callisto font-bold text-lg text-pikiitos-brown mb-1">Escoge tu variante</h4>
           <p class="font-roundo text-xs text-pikiitos-text-muted mb-4">{{ product.name }}</p>
           <div class="flex flex-wrap gap-2 mb-5">
             <button
@@ -158,7 +158,7 @@
             v-if="selectedSizes.length > 0"
             class="font-roundo text-xs text-pikiitos-text-muted mb-3 text-center"
           >
-            {{ selectedSizes.length }} talla(s) seleccionada(s)
+            {{ selectedSizes.length }} variante(s) seleccionada(s)
           </p>
           <button
             @click="confirmAddToCart"
