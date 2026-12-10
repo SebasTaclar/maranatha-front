@@ -50,7 +50,7 @@ export interface Purchase {
   buyerIdentificationNumber?: string
   shippingAddress?: string
   status: 'PENDING' | 'APPROVED' | 'COMPLETED' | 'REJECTED' | 'CANCELLED'
-  orderStatus?: 'PENDING' | 'PROCESSING' | 'SHIPPED' | 'DELIVERED' | 'CANCELLED'
+  orderStatus?: 'PENDING' | 'CONFIRMED' | 'PROCESSING' | 'SHIPPED' | 'DELIVERED' | 'CANCELLED'
   amount: number
   currency: string
   createdAt: string
@@ -174,6 +174,26 @@ export class PaymentService {
       return response
     } catch (error) {
       console.error('Error resending purchase email:', error)
+      throw error
+    }
+  }
+
+  /**
+   * Actualizar el estado de envío (orderStatus) de una compra.
+   * Al pasar a DELIVERED el backend envía el Newsletter-3 de confirmación de entrega.
+   */
+  async updatePurchaseOrderStatus(
+    purchaseId: string,
+    orderStatus: 'PENDING' | 'CONFIRMED' | 'PROCESSING' | 'SHIPPED' | 'DELIVERED' | 'CANCELLED',
+  ): Promise<ApiResponse<{ message: string; purchase: Purchase }>> {
+    try {
+      const response = await apiClient.put<{ message: string; purchase: Purchase }>(
+        `/purchase/${purchaseId}/update`,
+        { orderStatus },
+      )
+      return response
+    } catch (error) {
+      console.error('Error updating purchase order status:', error)
       throw error
     }
   }

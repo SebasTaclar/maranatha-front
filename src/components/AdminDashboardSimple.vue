@@ -1711,6 +1711,21 @@
                 <option value="pending">Pendiente pago</option>
                 <option value="cancelled">Cancelado</option>
               </select>
+              <select v-model="orderShippingFilter" class="orders-filter-select">
+                <option value="">Estado de envío: Todos</option>
+                <option value="PENDING">Pendiente</option>
+                <option value="CONFIRMED">Confirmado</option>
+                <option value="PROCESSING">Procesando</option>
+                <option value="SHIPPED">Enviado</option>
+                <option value="DELIVERED">Entregado</option>
+                <option value="CANCELLED">Cancelado</option>
+              </select>
+            </div>
+
+            <!-- Feedback -->
+            <div v-if="salesFeedback" :class="['sales-feedback', salesFeedback.type]">
+              <span>{{ salesFeedback.text }}</span>
+              <button class="sales-feedback-close" @click="salesFeedback = null">✕</button>
             </div>
 
             <!-- Orders Table -->
@@ -1724,6 +1739,7 @@
                     <th>Productos</th>
                     <th>Total</th>
                     <th>Pago</th>
+                    <th>Envío</th>
                     <th>Fecha</th>
                     <th>Acciones</th>
                   </tr>
@@ -1822,26 +1838,68 @@
                       }}</span>
                     </td>
                     <td>
+                      <span :class="['order-status-pill', getOrderStatusClass(order.orderStatus)]">{{
+                        getOrderStatusLabel(order.orderStatus)
+                      }}</span>
+                    </td>
+                    <td>
                       <span class="cell-secondary">{{ formatDateTime(order.date) }}</span>
                     </td>
                     <td>
-                      <button
-                        class="cat-action-btn"
-                        @click="openOrderDetail(order)"
-                        title="Ver detalle"
-                      >
-                        <svg
-                          width="15"
-                          height="15"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          stroke-width="2"
+                      <div class="order-actions">
+                        <button
+                          class="cat-action-btn"
+                          @click="openOrderDetail(order)"
+                          title="Ver detalle"
                         >
-                          <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
-                          <circle cx="12" cy="12" r="3" />
-                        </svg>
-                      </button>
+                          <svg
+                            width="15"
+                            height="15"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                          >
+                            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                            <circle cx="12" cy="12" r="3" />
+                          </svg>
+                        </button>
+                        <button
+                          v-if="order.orderStatus !== 'DELIVERED'"
+                          class="cat-action-btn deliver"
+                          @click="markOrderDelivered(order)"
+                          title="Marcar como entregado (envía correo de entrega)"
+                        >
+                          <svg
+                            width="15"
+                            height="15"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                          >
+                            <polyline points="20 6 9 17 4 12" />
+                          </svg>
+                        </button>
+                        <button
+                          v-if="order.status === 'completed'"
+                          class="cat-action-btn"
+                          @click="resendOrderEmail(order)"
+                          title="Reenviar correo de compra"
+                        >
+                          <svg
+                            width="15"
+                            height="15"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                          >
+                            <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
+                            <polyline points="22,6 12,13 2,6" />
+                          </svg>
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 </tbody>
@@ -2776,6 +2834,11 @@
           <button class="modal-close" @click="closeOrderDetail">✕</button>
         </div>
         <div class="modal-body">
+          <!-- Feedback -->
+          <div v-if="salesFeedback" :class="['sales-feedback', salesFeedback.type]">
+            <span>{{ salesFeedback.text }}</span>
+            <button class="sales-feedback-close" @click="salesFeedback = null">✕</button>
+          </div>
           <!-- Customer Info -->
           <div class="order-detail-section">
             <h4 class="order-detail-section-title">
@@ -2884,6 +2947,17 @@
                 }}</span>
               </div>
               <div class="order-detail-field">
+                <span class="order-detail-label">Estado de envío</span>
+                <span
+                  :class="[
+                    'order-status-pill',
+                    getOrderStatusClass(selectedOrderDetail.orderStatus),
+                  ]"
+                >
+                  {{ getOrderStatusLabel(selectedOrderDetail.orderStatus) }}
+                </span>
+              </div>
+              <div class="order-detail-field">
                 <span class="order-detail-label">Fecha de compra</span>
                 <span class="order-detail-value">{{
                   selectedOrderDetail.createdAt
@@ -2908,6 +2982,31 @@
                 >${{ selectedOrderDetail.totalAmount.toLocaleString() }}</span
               >
             </div>
+            <div class="order-detail-actions">
+              <button
+                v-if="selectedOrderDetail.orderStatus !== 'DELIVERED'"
+                class="btn btn-primary"
+                :disabled="isDeliveringOrder"
+                @click="markOrderDelivered(selectedOrderDetail)"
+              >
+                {{ isDeliveringOrder ? 'Actualizando...' : 'Marcar como entregado' }}
+              </button>
+              <span v-else class="order-status-pill delivered order-delivered-flag">
+                ✓ Entregado
+              </span>
+              <button
+                v-if="selectedOrderDetail.status === 'completed'"
+                class="btn btn-secondary"
+                :disabled="isResendingEmail"
+                @click="resendOrderEmail(selectedOrderDetail)"
+              >
+                {{ isResendingEmail ? 'Enviando...' : 'Reenviar correo de compra' }}
+              </button>
+            </div>
+            <p class="order-delivered-hint">
+              Al marcar como entregado se envía automáticamente el correo de confirmación de
+              entrega al cliente.
+            </p>
           </div>
         </div>
       </div>
@@ -2956,7 +3055,7 @@ interface Sale {
   unitPrice: number
   totalAmount: number
   status: 'completed' | 'pending' | 'cancelled'
-  orderStatus?: 'PENDING' | 'PROCESSING' | 'SHIPPED' | 'DELIVERED' | 'CANCELLED'
+  orderStatus?: 'PENDING' | 'CONFIRMED' | 'PROCESSING' | 'SHIPPED' | 'DELIVERED' | 'CANCELLED'
   date: Date
   selectedColor?: string
   items?: ProductPaymentItem[]
@@ -3662,23 +3761,73 @@ const filteredOrders = computed(() => {
   return result
 })
 
-const updateOrderStatus = async (orderId: string, newStatus: string) => {
+const salesFeedback = ref<{ type: 'success' | 'error'; text: string } | null>(null)
+let salesFeedbackTimer: ReturnType<typeof setTimeout> | undefined
+const isDeliveringOrder = ref(false)
+const isResendingEmail = ref(false)
+
+const setSalesFeedback = (type: 'success' | 'error', text: string) => {
+  salesFeedback.value = { type, text }
+  if (salesFeedbackTimer) clearTimeout(salesFeedbackTimer)
+  salesFeedbackTimer = setTimeout(() => {
+    salesFeedback.value = null
+  }, 6000)
+}
+
+const refreshOrderDetail = (orderId: string) => {
+  if (!showOrderDetail.value) return
+  const updated = sales.value.find((s) => s.id === orderId)
+  if (updated) selectedOrderDetail.value = updated
+}
+
+const markOrderDelivered = async (order: Sale) => {
+  if (order.orderStatus === 'DELIVERED' || isDeliveringOrder.value) return
+  const ok = await showConfirm(
+    'Marcar como entregado',
+    `¿Marcar el pedido #${order.id} como entregado? Se enviará el correo de confirmación de entrega al cliente.`,
+  )
+  if (!ok) return
+  isDeliveringOrder.value = true
   try {
-    const { apiClient } = await import('@/services/api')
-    await apiClient.put(`/purchases/${orderId}`, { status: newStatus })
-    await loadPurchases()
+    const response = await paymentService.updatePurchaseOrderStatus(order.id, 'DELIVERED')
+    if (response.success) {
+      setSalesFeedback(
+        'success',
+        `Pedido #${order.id} marcado como entregado. Correo de confirmación enviado a ${order.customerEmail}.`,
+      )
+      await loadPurchases()
+      refreshOrderDetail(order.id)
+    } else {
+      setSalesFeedback('error', response.message || 'No se pudo actualizar el estado del pedido')
+    }
   } catch (e) {
-    console.error('Error updating order status:', e)
+    console.error('Error marking order as delivered:', e)
+    setSalesFeedback('error', 'Error al actualizar el estado del pedido')
+  } finally {
+    isDeliveringOrder.value = false
   }
 }
 
-const updateOrderShippingStatus = async (orderId: string, newOrderStatus: string) => {
+const resendOrderEmail = async (order: Sale) => {
+  if (isResendingEmail.value) return
+  const ok = await showConfirm(
+    'Reenviar correo de compra',
+    `¿Reenviar el correo de compra del pedido #${order.id} a ${order.customerEmail}?`,
+  )
+  if (!ok) return
+  isResendingEmail.value = true
   try {
-    const { apiClient } = await import('@/services/api')
-    await apiClient.put(`/purchases/${orderId}`, { orderStatus: newOrderStatus })
-    await loadPurchases()
+    const response = await paymentService.resendPurchaseEmail(order.id)
+    if (response.success) {
+      setSalesFeedback('success', `Correo de compra reenviado a ${order.customerEmail}`)
+    } else {
+      setSalesFeedback('error', response.message || 'No se pudo reenviar el correo de compra')
+    }
   } catch (e) {
-    console.error('Error updating order shipping status:', e)
+    console.error('Error resending purchase email:', e)
+    setSalesFeedback('error', 'Error al reenviar el correo de compra')
+  } finally {
+    isResendingEmail.value = false
   }
 }
 
@@ -3695,6 +3844,7 @@ const closeOrderDetail = () => {
 const getOrderStatusLabel = (status?: string): string => {
   const labels: Record<string, string> = {
     PENDING: 'Pendiente',
+    CONFIRMED: 'Confirmado',
     PROCESSING: 'Procesando',
     SHIPPED: 'Enviado',
     DELIVERED: 'Entregado',
@@ -3706,6 +3856,7 @@ const getOrderStatusLabel = (status?: string): string => {
 const getOrderStatusClass = (status?: string): string => {
   const classes: Record<string, string> = {
     PENDING: 'pending',
+    CONFIRMED: 'confirmed',
     PROCESSING: 'processing',
     SHIPPED: 'shipped',
     DELIVERED: 'delivered',
@@ -6367,6 +6518,103 @@ const openWhatsApp = (quote: { phone: string; name: string }) => {
 .status-pill.cancelled {
   background: #fee2e2;
   color: #991b1b;
+}
+
+/* Order shipping status */
+.order-status-pill {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.order-status-pill.pending {
+  background: #fef3c7;
+  color: #92400e;
+}
+.order-status-pill.confirmed {
+  background: #dbeafe;
+  color: #1e40af;
+}
+.order-status-pill.processing {
+  background: #dbeafe;
+  color: #1e40af;
+}
+.order-status-pill.shipped {
+  background: #ede9fe;
+  color: #5b21b6;
+}
+.order-status-pill.delivered {
+  background: #d1fae5;
+  color: #065f46;
+}
+.order-status-pill.cancelled {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+/* Orders row actions */
+.order-actions {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.cat-action-btn.deliver:hover {
+  border-color: #10b981;
+  color: #10b981;
+}
+
+/* Sales feedback banner */
+.sales-feedback {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  font-weight: 500;
+  margin-bottom: 16px;
+}
+.sales-feedback.success {
+  background: #d1fae5;
+  color: #065f46;
+  border: 1px solid #a7f3d0;
+}
+.sales-feedback.error {
+  background: #fee2e2;
+  color: #991b1b;
+  border: 1px solid #fecaca;
+}
+.sales-feedback-close {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: inherit;
+  font-size: 0.85rem;
+  padding: 0 2px;
+  opacity: 0.7;
+}
+.sales-feedback-close:hover {
+  opacity: 1;
+}
+
+/* Order detail actions */
+.order-detail-actions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-top: 16px;
+}
+.order-delivered-flag {
+  font-size: 0.8rem;
+}
+.order-delivered-hint {
+  margin-top: 10px;
+  font-size: 0.78rem;
+  color: var(--c-gray);
 }
 
 .products-badge {
