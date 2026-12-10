@@ -1,3 +1,39 @@
+// Paso de la tabla "Sustento Bíblico — Un Regalo de Salvación"
+export interface BiblicalStoryStep {
+  step?: number
+  charms?: string
+  meaning?: string
+  bibleText?: string
+  bible_text?: string
+}
+
+export interface BiblicalStoryPreview {
+  title?: string
+  steps?: BiblicalStoryStep[]
+}
+
+// Estructura de extraData del producto (el backend puede enviar objeto o string JSON)
+export type ProductExtraData = {
+  type?: string
+  aplicaIva?: boolean
+  discountPercent?: number
+  subcategory?: string
+  variants?: string[]
+  // URLs de imágenes de los diseños (elegibles visualmente en la tienda,
+  // independientes de los colores); solo productos Merchandising no-Manilla
+  designImages?: string[]
+  // Mapa color → URL de imagen específica de ese color (exclusivo de colores)
+  variantImages?: Record<string, string>
+  handmade_badge?: boolean | string
+  handmadeBadge?: boolean | string
+  biblical_story_preview?: BiblicalStoryPreview
+  biblicalStoryPreview?: BiblicalStoryPreview
+  materiality?: string
+  social_impact?: string
+  socialImpact?: string
+  [key: string]: unknown
+}
+
 // Tipo de producto interno del frontend
 export type Product = {
   id: string
@@ -19,7 +55,7 @@ export type Product = {
   isFeatured?: boolean
   isNew?: boolean
   isOffer?: boolean
-  extraData?: Record<string, unknown>
+  extraData?: ProductExtraData | string
   createdAt: Date
   updatedAt?: Date
 }
@@ -44,7 +80,7 @@ export interface CreateProductRequest {
   isFeatured?: boolean
   isNew?: boolean
   isOffer?: boolean
-  extraData?: Record<string, unknown>
+  extraData?: ProductExtraData | string
 }
 
 // Request para actualizar producto (todos los campos opcionales)
@@ -67,7 +103,7 @@ export interface UpdateProductRequest {
   isFeatured?: boolean
   isNew?: boolean
   isOffer?: boolean
-  extraData?: Record<string, unknown>
+  extraData?: ProductExtraData | string
 }
 
 // Response del backend al crear/obtener un producto
@@ -91,7 +127,7 @@ export interface CreateProductResponse {
   isFeatured?: boolean
   isNew?: boolean
   isOffer?: boolean
-  extraData?: Record<string, unknown>
+  extraData?: ProductExtraData
   createdAt: string
   updatedAt: string
 }

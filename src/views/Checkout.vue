@@ -27,7 +27,7 @@
               class="cart-item"
             >
               <img
-                :src="item.image"
+                :src="displayImage(item)"
                 :alt="item.name"
                 class="item-image"
               >
@@ -41,8 +41,30 @@
                     {{ item.categoryName }}
                   </span>
                 </div>
-                <p class="item-quantity">Cantidad: {{ item.quantity }}</p>
-                <p class="item-price">${{ ((item.price ?? 0) * item.quantity).toLocaleString() }} COP</p>
+                <p class="item-quantity">
+                  Cantidad: {{ item.quantity }} · {{ t('checkout.unitValue') }}:
+                  ${{ formatCop(item.price ?? 0) }} COP
+                </p>
+                <p class="item-price">
+                  {{ t('checkout.productValue') }}: ${{ formatCop(getItemLineTotal(item)) }} COP
+                </p>
+                <p
+                  v-if="getItemLineDiscount(item).percent > 0"
+                  class="item-discount-tag"
+                >
+                  {{ getDiscountReason(item) }}
+                </p>
+                <p
+                  v-else-if="getItemLineDiscount(item).unitsToDiscount > 0"
+                  class="item-discount-hint"
+                >
+                  {{
+                    t('checkout.unitsForDiscount', {
+                      n: getItemLineDiscount(item).unitsToDiscount,
+                      p: item.discountPercent,
+                    })
+                  }}
+                </p>
               </div>
             </div>
 
@@ -53,18 +75,77 @@
           </div>
 
           <div v-if="cartItems.length > 0" class="order-total">
-            <div class="total-row">
-              <span>{{ t('checkout.subtotal') }}:</span>
-              <span>${{ totalPrice.toLocaleString() }} COP</span>
+            <div v-if="ivaGroupTotals.withIva.count > 0" class="iva-group">
+              <p class="iva-group-title">{{ t('checkout.ivaGroupTitle') }}</p>
+              <div class="total-row">
+                <span>{{ t('checkout.subtotal') }}:</span>
+                <span>${{ formatCop(ivaGroupTotals.withIva.subtotal) }} COP</span>
+              </div>
+              <div
+                v-if="ivaGroupTotals.withIva.merchandiseDiscount > 0"
+                class="total-row total-discount"
+              >
+                <span>{{ t('checkout.discountMerch') }}:</span>
+                <span>-${{ formatCop(ivaGroupTotals.withIva.merchandiseDiscount) }} COP</span>
+              </div>
+              <div
+                v-if="ivaGroupTotals.withIva.literatureDiscount > 0"
+                class="total-row total-discount"
+              >
+                <span>{{ t('checkout.discountLiterature') }}:</span>
+                <span>-${{ formatCop(ivaGroupTotals.withIva.literatureDiscount) }} COP</span>
+              </div>
+              <div class="total-row total-iva">
+                <span>{{ t('checkout.baseWithoutIva') }}:</span>
+                <span>${{ formatCop(ivaGroupTotals.withIva.base) }} COP</span>
+              </div>
+              <div class="total-row total-iva">
+                <span>{{ t('checkout.ivaRate') }}:</span>
+                <span>${{ formatCop(ivaGroupTotals.withIva.iva) }} COP</span>
+              </div>
+              <div class="total-row group-subtotal">
+                <span>{{ t('checkout.subtotalWithIva') }}:</span>
+                <span>${{ formatCop(ivaGroupTotals.withIva.chargedTotal) }} COP</span>
+              </div>
             </div>
+
+            <div v-if="ivaGroupTotals.withoutIva.count > 0" class="iva-group">
+              <p class="iva-group-title">{{ t('checkout.noIvaGroupTitle') }}</p>
+              <div class="total-row">
+                <span>{{ t('checkout.subtotal') }}:</span>
+                <span>${{ formatCop(ivaGroupTotals.withoutIva.subtotal) }} COP</span>
+              </div>
+              <div
+                v-if="ivaGroupTotals.withoutIva.merchandiseDiscount > 0"
+                class="total-row total-discount"
+              >
+                <span>{{ t('checkout.discountMerch') }}:</span>
+                <span>-${{ formatCop(ivaGroupTotals.withoutIva.merchandiseDiscount) }} COP</span>
+              </div>
+              <div
+                v-if="ivaGroupTotals.withoutIva.literatureDiscount > 0"
+                class="total-row total-discount"
+              >
+                <span>{{ t('checkout.discountLiterature') }}:</span>
+                <span>-${{ formatCop(ivaGroupTotals.withoutIva.literatureDiscount) }} COP</span>
+              </div>
+              <div class="total-row group-subtotal">
+                <span>{{ t('checkout.subtotalWithoutIva') }}:</span>
+                <span>${{ formatCop(ivaGroupTotals.withoutIva.chargedTotal) }} COP</span>
+              </div>
+            </div>
+
             <div class="total-row">
               <span>{{ t('checkout.shipping') }}:</span>
               <span>{{ t('checkout.shippingByDestination') }}</span>
             </div>
             <div class="total-row total-final">
               <span>{{ t('checkout.total') }}:</span>
-              <span>{{ t('checkout.totalAtDelivery') }}</span>
+              <span>${{ formatCop(finalTotal) }} COP</span>
             </div>
+            <p v-if="discountTotal > 0" class="total-note">
+              {{ t('checkout.totalAtDelivery') }}
+            </p>
           </div>
 
           <!-- Botón seguir comprando -->
@@ -224,7 +305,7 @@
             :disabled="isProcessing"
             @click="confirmOrder"
           >
-            <span v-if="!isProcessing">{{ t('checkout.confirm') }} - ${{ finalTotal.toLocaleString() }}</span>
+            <span v-if="!isProcessing">{{ t('checkout.confirm') }} - ${{ formatCop(finalTotal) }}</span>
             <span v-else>{{ t('checkout.processing') }}</span>
           </button>
         </div>
@@ -236,21 +317,58 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { useQuotation } from '@/composables/useQuotation'
+import {
+  useQuotation,
+  getLineChargedTotal,
+  PRODUCT_TYPE_MERCHANDISE,
+  PRODUCT_TYPE_LITERATURE,
+} from '@/composables/useQuotation'
 import { paymentService } from '@/services/api/paymentService'
+import type { QuotationItem } from '@/composables/useQuotation'
 import type { CreateProductPaymentRequest } from '@/services/api/paymentService'
 import { useI18n } from 'vue-i18n'
 import { SOCIALS } from '@/config/brand'
+import { useProducts } from '@/composables/useProducts'
 
 defineOptions({
   name: 'CheckoutView'
 })
 
 const router = useRouter()
-const { quotationItems, totalPrice, clearQuotation } = useQuotation()
+const { products, loadProducts } = useProducts()
+const {
+  quotationItems,
+  ivaGroupTotals,
+  discountTotal,
+  finalTotal,
+  discountDetails,
+  clearQuotation,
+} = useQuotation()
 const { t } = useI18n()
 
+// Formatea valores COP agrupados en miles con separador colombiano (37.500)
+const formatCop = (value: number): string => {
+  try {
+    return Number(value || 0).toLocaleString('es-CO')
+  } catch {
+    return String(value || 0)
+  }
+}
+
 const cartItems = quotationItems
+
+// Imagen principal del producto (no la del diseño elegido): se resuelve contra
+// el catálogo por id y cae a la imagen de la línea si el producto ya no existe
+const mainProductImages = computed<Record<string, string>>(() => {
+  const map: Record<string, string> = {}
+  products.value.forEach((p) => {
+    map[String(p.id)] = p.images?.[0] || ''
+  })
+  return map
+})
+
+const displayImage = (item: QuotationItem): string =>
+  mainProductImages.value[String(item.id)] || item.image
 
 const instagramUrl = SOCIALS.instagramUrl
 
@@ -312,6 +430,10 @@ onMounted(() => {
   checkTermsAcceptance()
   verifyPendingPurchase()
 
+  if (!products.value.length) {
+    loadProducts().catch(() => {})
+  }
+
   // Agregar listener para cuando vuelve el foco a la ventana
   window.addEventListener('focus', handleWindowFocus)
 })
@@ -321,10 +443,45 @@ onUnmounted(() => {
   window.removeEventListener('focus', handleWindowFocus)
 })
 
-// Total final
-const finalTotal = computed(() => {
-  return totalPrice.value
+// Total final (subtotal - descuentos); el IVA ya viene incluido en los precios
+
+const discountDetailById = computed(() => {
+  const map = new Map<string, { percent: number; unitsToDiscount: number }>()
+  for (const d of discountDetails.value) {
+    map.set(d.id, { percent: d.percent, unitsToDiscount: d.unitsToDiscount })
+  }
+  return map
 })
+
+const getItemLineDiscount = (item: QuotationItem) =>
+  discountDetailById.value.get(item.id) || { percent: 0, unitsToDiscount: 0 }
+
+const getItemLineTotal = (item: QuotationItem) => {
+  const { percent } = getItemLineDiscount(item)
+  return getLineChargedTotal(item.price, item.quantity, percent)
+}
+
+// Unidades totales del producto (sumando variantes) para explicar el motivo del descuento
+const productQtyById = computed(() => {
+  const map = new Map<string, number>()
+  for (const item of cartItems.value) {
+    if (item.type === PRODUCT_TYPE_MERCHANDISE) {
+      map.set(item.id, (map.get(item.id) || 0) + item.quantity)
+    }
+  }
+  return map
+})
+
+  // Explica por qué aplica el descuento: cantidad del producto (Merchandising, mínimo 6)
+// o descuento por cantidad desde 1 unidad (Literatura)
+const getDiscountReason = (item: QuotationItem): string => {
+  const { percent } = getItemLineDiscount(item)
+  if (item.type === PRODUCT_TYPE_LITERATURE) {
+    return t('checkout.discountAppliedLiterature', { p: percent })
+  }
+  const productQty = productQtyById.value.get(item.id) || item.quantity
+  return t('checkout.discountAppliedMerch', { p: percent, n: productQty })
+}
 
 // Validación
 const validateForm = (): boolean => {
@@ -715,6 +872,64 @@ const goToHome = () => {
   font-size: 1.15rem;
   font-weight: 700;
   color: #003D1F;
+  font-family: 'Roundo', 'Nunito', sans-serif;
+}
+
+.total-discount {
+  color: #c0564c;
+  font-weight: 600;
+}
+
+.total-iva {
+  color: #4B5F55;
+  font-size: 0.8rem;
+}
+
+/* Bloques del desglose por IVA (tipo factura) */
+.iva-group {
+  padding: 0.6rem 0.75rem;
+  background: rgba(0, 61, 31, 0.03);
+  border: 1px solid #efe8d2;
+  border-radius: 12px;
+  margin-bottom: 0.6rem;
+}
+
+.iva-group-title {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #003D1F;
+  margin: 0 0 0.25rem;
+  font-family: 'Roundo', 'Nunito', sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.group-subtotal {
+  font-weight: 700;
+  color: #003D1F;
+  border-top: 1px dashed #efe8d2;
+  margin-top: 0.25rem;
+}
+
+.total-note {
+  font-size: 0.75rem;
+  color: #5D6F66;
+  margin: 0.5rem 0 0;
+  font-family: 'Roundo', 'Nunito', sans-serif;
+}
+
+.item-discount-tag {
+  font-size: 0.75rem;
+  color: #c0564c;
+  font-weight: 700;
+  margin: 0.15rem 0 0;
+  font-family: 'Roundo', 'Nunito', sans-serif;
+}
+
+.item-discount-hint {
+  font-size: 0.72rem;
+  color: #4B5F55;
+  margin: 0.15rem 0 0;
   font-family: 'Roundo', 'Nunito', sans-serif;
 }
 

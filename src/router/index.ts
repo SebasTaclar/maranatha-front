@@ -68,6 +68,11 @@ const router = createRouter({
       component: () => import('../views/About.vue'),
     },
     {
+      path: '/calendario',
+      name: 'calendario',
+      component: () => import('../views/EventCalendar.vue'),
+    },
+    {
       path: '/contacto',
       name: 'contacto',
       component: () => import('../views/Contact.vue'),

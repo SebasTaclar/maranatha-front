@@ -1,11 +1,62 @@
 import { ref } from 'vue'
 import { productService } from '@/services/api/productService'
-import type { Product } from '@/types/ProductType'
+import type { Product, ProductExtraData } from '@/types/ProductType'
 
 // Estado global de productos
 const products = ref<Product[]>([])
 const loading = ref(false)
 const error = ref<string | null>(null)
+
+const VALID_HTTP_URL = /^https?:\/\/\S+$/i
+
+// Normaliza extraData (objeto o string JSON) conservando los campos conocidos y
+// normalizando designs (string[]) y variantImages (mapa variante → URL válida)
+function parseExtraData(extra: unknown): ProductExtraData | undefined {
+  if (!extra) return undefined
+  let raw: unknown = extra
+  if (typeof raw === 'string') {
+    try {
+      raw = JSON.parse(raw)
+    } catch {
+      return undefined
+    }
+  }
+  if (!raw || typeof raw !== 'object') return undefined
+  const data = raw as Record<string, unknown>
+  const normalized: ProductExtraData = { ...data }
+
+  // designImages: array de URLs http(s) válidas de los diseños
+  if (Array.isArray(data.designImages)) {
+    const urls = data.designImages
+      .map((u) => String(u).trim())
+      .filter((u) => u && VALID_HTTP_URL.test(u))
+    if (urls.length) normalized.designImages = urls
+    else delete normalized.designImages
+  } else {
+    delete normalized.designImages
+  }
+
+  // variantImages: solo entradas clave → URL http(s) válida
+  if (data.variantImages && typeof data.variantImages === 'object') {
+    const source = data.variantImages as Record<string, unknown>
+    const map: Record<string, string> = {}
+    for (const [key, value] of Object.entries(source)) {
+      const cleanKey = key.trim()
+      if (!cleanKey) continue
+      const url = typeof value === 'string' ? value.trim() : ''
+      if (url && VALID_HTTP_URL.test(url)) map[cleanKey] = url
+    }
+    if (Object.keys(map).length) {
+      normalized.variantImages = map
+    } else {
+      delete normalized.variantImages
+    }
+  } else {
+    delete normalized.variantImages
+  }
+
+  return normalized
+}
 
 export function useBackendProducts() {
   const loadProducts = async (params?: {
@@ -43,7 +94,7 @@ export function useBackendProducts() {
           isFeatured: item.isFeatured !== undefined ? Boolean(item.isFeatured) : undefined,
           isNew: item.isNew !== undefined ? Boolean(item.isNew) : undefined,
           isOffer: item.isOffer !== undefined ? Boolean(item.isOffer) : undefined,
-          extraData: item.extraData ?? undefined,
+          extraData: parseExtraData(item.extraData),
           createdAt: item.createdAt ? new Date(item.createdAt) : new Date(),
           updatedAt: item.updatedAt ? new Date(item.updatedAt) : undefined,
         }))
@@ -68,7 +119,11 @@ export function useBackendProducts() {
         name: productData.name,
         description: productData.description,
         price: productData.price,
-        originalPrice: productData.originalPrice,
+        // El descuento vive en extraData.discountPercent: solo se envía originalPrice si es > 0
+        // (el backend rechaza originalPrice = 0 con "Original price must be greater than 0")
+        originalPrice: productData.originalPrice && productData.originalPrice > 0
+          ? productData.originalPrice
+          : undefined,
         images: productData.images,
         categoryId: Number(productData.category || productData.categoryId || 0),
         status: productData.status,
@@ -102,7 +157,7 @@ export function useBackendProducts() {
           showcaseImage: item.showcaseImage || undefined,
           sku: item.sku || undefined,
           brand: item.brand || undefined,
-          extraData: item.extraData ?? productData.extraData,
+          extraData: parseExtraData(item.extraData) ?? productData.extraData,
           createdAt: item.createdAt ? new Date(item.createdAt) : new Date(),
         }
         products.value.push(newProduct)
@@ -128,11 +183,13 @@ export function useBackendProducts() {
         name: productData.name,
         description: productData.description,
         price: productData.price,
+        // El descuento vive en extraData.discountPercent: solo se envía originalPrice si es > 0.
+        // Si es 0 se omite (el backend rechaza originalPrice = 0 con
+        // "Original price must be greater than 0"); el backend conserva el valor previo en DB,
+        // que para productos migrados queda igual al precio base y no afecta los badges.
         originalPrice:
-          productData.originalPrice !== undefined
-            ? productData.originalPrice > 0
-              ? productData.originalPrice
-              : 0
+          productData.originalPrice !== undefined && productData.originalPrice > 0
+            ? productData.originalPrice
             : undefined,
         images: productData.images,
         categoryId: productData.category ? Number(productData.category) : undefined,

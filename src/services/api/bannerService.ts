@@ -20,7 +20,9 @@ class BannerService {
         endpoint += '?all=true'
       }
 
-      return await apiClient.get<GetBannersResponse>(endpoint)
+      // no-store: evita que el navegador reutilice una respuesta cacheada con
+      // banners desactualizados cuando el admin cambia las imágenes
+      return await apiClient.get<GetBannersResponse>(endpoint, { cache: 'no-store' })
     } catch (error) {
       console.error('❌ [bannerService] Error fetching banners:', error)
       throw error

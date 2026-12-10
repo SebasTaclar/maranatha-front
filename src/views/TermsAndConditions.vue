@@ -71,7 +71,7 @@ const { t, locale } = useI18n()
 const instagramUrl = SOCIALS.instagramUrl
 const instagramHandle = SOCIALS.instagramHandle
 
-const LAST_UPDATED_ISO = '2026-08-23'
+const LAST_UPDATED_ISO = '2026-12-09'
 
 const termsData = computed<TermsPageData>(() => {
   return locale.value === 'en' ? termsEn : termsEs

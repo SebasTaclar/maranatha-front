@@ -12,17 +12,15 @@
         loading="lazy"
       />
 
-      <!-- Discount badge -->
+      <!-- Discount badge (potencial: % definido en el admin; legacy: precio horneado) -->
       <div
-        v-if="product.originalPrice && product.originalPrice > product.price"
+        v-if="potentialDiscountPercent > 0 || legacyDiscountPercent > 0"
         class="absolute bottom-2 left-2 sm:bottom-3 sm:left-3 z-10"
       >
         <span
           class="inline-flex items-center px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-lg text-[10px] sm:text-xs font-roundo font-bold bg-pikiitos-pink text-white shadow-md"
         >
-          -{{
-            Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100)
-          }}%
+          -{{ potentialDiscountPercent > 0 ? potentialDiscountPercent : legacyDiscountPercent }}%
         </span>
       </div>
 
@@ -102,6 +100,14 @@
         >
       </div>
 
+      <!-- Promotion badge -->
+      <p
+        v-if="promoText"
+        class="font-roundo text-[10px] sm:text-xs text-pikiitos-yellow-dark font-semibold mb-2"
+      >
+        {{ promoText }}
+      </p>
+
       <!-- Add to cart / View product -->
       <button
         v-if="product.status === 'available'"
@@ -137,7 +143,12 @@
       >
         <div class="bg-white rounded-2xl p-5 w-full max-w-xs shadow-xl" @click.stop>
           <h4 class="font-callisto font-bold text-lg text-pikiitos-brown mb-1">Escoge tu variante</h4>
-          <p class="font-roundo text-xs text-pikiitos-text-muted mb-4">{{ product.name }}</p>
+          <p class="font-roundo text-xs text-pikiitos-text-muted mb-4">
+            {{ product.name.split('|')[0].trim() }}
+          </p>
+          <div v-if="hasDesignChoices" class="font-roundo text-xs font-semibold text-pikiitos-brown mb-2">
+            Elige el color:
+          </div>
           <div class="flex flex-wrap gap-2 mb-5">
             <button
               v-for="color in product.colors"
@@ -154,6 +165,101 @@
               {{ color }}
             </button>
           </div>
+          <div v-if="hasDesignChoices" class="mb-5">
+            <!-- Diseño por color: una fila por cada color elegido -->
+            <template v-if="selectedSizes.length > 0">
+              <div v-for="color in selectedSizes" :key="color" class="mb-3">
+                <div
+                  class="font-roundo text-[10px] font-bold text-[#2d4f3e] uppercase tracking-wide mb-1"
+                >
+                  {{ color }}
+                </div>
+                <div class="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    @click="selectedDesignByColor = { ...selectedDesignByColor, [color]: -1 }"
+                    :aria-pressed="designIndexFor(color) === -1"
+                    :class="[
+                      'w-12 h-12 rounded-xl border-2 overflow-hidden p-1 transition-all font-roundo text-[9px] font-bold text-pikiitos-brown flex items-center justify-center text-center leading-tight',
+                      designIndexFor(color) === -1
+                        ? 'border-[#2d4f3e] ring-1 ring-[#2d4f3e]'
+                        : 'border-pikiitos-cream/60 hover:border-[#2d4f3e]',
+                    ]"
+                  >
+                    Sin diseño
+                  </button>
+                  <button
+                    v-for="(url, idx) in designImages"
+                    :key="idx"
+                    type="button"
+                    @click="selectedDesignByColor = { ...selectedDesignByColor, [color]: idx }"
+                    :aria-pressed="designIndexFor(color) === idx"
+                    :class="[
+                      'w-12 h-12 rounded-xl border-2 overflow-hidden p-0 transition-all',
+                      designIndexFor(color) === idx
+                        ? 'border-[#2d4f3e] ring-1 ring-[#2d4f3e]'
+                        : 'border-pikiitos-cream/60 hover:border-[#2d4f3e]',
+                    ]"
+                  >
+                    <img
+                      :src="url"
+                      :alt="`Diseño ${idx + 1}`"
+                      class="w-full h-full object-cover"
+                      loading="lazy"
+                    />
+                  </button>
+                </div>
+              </div>
+            </template>
+            <!-- Producto con solo diseños: un solo selector -->
+            <template v-else>
+              <div class="font-roundo text-xs font-semibold text-pikiitos-brown mb-2">
+                Selecciona un diseño:
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  @click="selectedDesignIndex = -1"
+                  :aria-pressed="selectedDesignIndex === -1"
+                  :class="[
+                    'w-14 h-14 rounded-xl border-2 overflow-hidden p-1 transition-all font-roundo text-[10px] font-bold text-pikiitos-brown flex items-center justify-center text-center leading-tight',
+                    selectedDesignIndex === -1
+                      ? 'border-[#2d4f3e] ring-1 ring-[#2d4f3e]'
+                      : 'border-pikiitos-cream/60 hover:border-[#2d4f3e]',
+                  ]"
+                >
+                  Sin diseño
+                </button>
+                <button
+                  v-for="(url, idx) in designImages"
+                  :key="idx"
+                  type="button"
+                  @click="selectedDesignIndex = idx"
+                  :aria-pressed="selectedDesignIndex === idx"
+                  :class="[
+                    'w-14 h-14 rounded-xl border-2 overflow-hidden p-0 transition-all',
+                    selectedDesignIndex === idx
+                      ? 'border-[#2d4f3e] ring-1 ring-[#2d4f3e]'
+                      : 'border-pikiitos-cream/60 hover:border-[#2d4f3e]',
+                  ]"
+                >
+                  <img
+                    :src="url"
+                    :alt="`Diseño ${idx + 1}`"
+                    class="w-full h-full object-cover"
+                    loading="lazy"
+                  />
+                </button>
+              </div>
+              <p class="font-roundo text-[10px] text-pikiitos-text-muted mt-1">
+                {{
+                  selectedDesignIndex === -1
+                    ? 'Sin diseño'
+                    : `Diseño ${selectedDesignIndex + 1} de ${designImages.length}`
+                }}
+              </p>
+            </template>
+          </div>
           <p
             v-if="selectedSizes.length > 0"
             class="font-roundo text-xs text-pikiitos-text-muted mb-3 text-center"
@@ -162,10 +268,10 @@
           </p>
           <button
             @click="confirmAddToCart"
-            :disabled="selectedSizes.length === 0"
+            :disabled="!canConfirm"
             :class="[
               'w-full py-2.5 rounded-xl font-roundo text-sm font-medium transition-all mb-2',
-              selectedSizes.length > 0
+              canConfirm
                 ? 'bg-pikiitos-brown text-white hover:bg-pikiitos-yellow hover:text-pikiitos-brown'
                 : 'bg-gray-200 text-gray-400 cursor-not-allowed',
             ]"
@@ -186,7 +292,14 @@
 
 <script setup lang="ts">
 import { ref, computed } from 'vue'
-import { useQuotation } from '@/composables/useQuotation'
+import {
+  useQuotation,
+  getProductPromoFields,
+  getPromotionText,
+  isDesignsEligible,
+  getProductDesignImages,
+  getProductVariantImages,
+} from '@/composables/useQuotation'
 import { useCategories } from '@/composables/useCategories'
 import type { Product } from '@/types/ProductType'
 
@@ -237,12 +350,53 @@ defineEmits<{
 
 const { addToQuotation, openDrawer } = useQuotation()
 
+const promoFields = computed(() => getProductPromoFields(props.product))
+const promoText = computed(() =>
+  getPromotionText(promoFields.value.type, promoFields.value.discountPercent),
+)
+// % potencial definido en el admin (extraData.discountPercent); 0 si no está definido
+const potentialDiscountPercent = computed(() => promoFields.value.discountPercent ?? 0)
+// Descuento "horneado" legacy (originalPrice > price), para productos no re-guardados
+const legacyDiscountPercent = computed(() => {
+  const p = props.product
+  if (!p.originalPrice || p.originalPrice <= p.price) return 0
+  return Math.round(((p.originalPrice - p.price) / p.originalPrice) * 100)
+})
+
 const showSizeModal = ref(false)
 const selectedSizes = ref<string[]>([])
+
+// ===== Diseños (extraData.designImages): selección visual junto al color =====
+const designImages = computed<string[]>(() => getProductDesignImages(props.product))
+const designsEligible = computed(() =>
+  isDesignsEligible(props.product, categoryName.value),
+)
+const hasDesignChoices = computed(() => designsEligible.value && designImages.value.length > 0)
+const variantImagesMap = computed<Record<string, string>>(() => getProductVariantImages(props.product))
+// Diseño por color (multi-selección): mapa color → índice (-1 = "Sin diseño")
+const selectedDesignByColor = ref<Record<string, number>>({})
+// Diseño global para productos sin colores (solo diseños)
+const selectedDesignIndex = ref(-1)
+
+const designIndexFor = (color: string): number => {
+  const idx = selectedDesignByColor.value[color]
+  return typeof idx === 'number' ? idx : -1
+}
+
+const designUrlFor = (color: string): string => {
+  const idx = designIndexFor(color)
+  return idx >= 0 ? designImages.value[idx] || '' : ''
+}
+
+const designLabelFor = (color: string): string => {
+  const idx = designIndexFor(color)
+  return idx >= 0 ? `Diseño ${idx + 1}` : ''
+}
 
 const resetSizeSelection = () => {
   showSizeModal.value = false
   selectedSizes.value = []
+  selectedDesignByColor.value = {}
 }
 
 const toggleSize = (size: string) => {
@@ -252,8 +406,10 @@ const toggleSize = (size: string) => {
 }
 
 const handleAddToCart = () => {
-  if (props.product.colors && props.product.colors.length > 0) {
+  if ((props.product.colors && props.product.colors.length > 0) || hasDesignChoices.value) {
     selectedSizes.value = []
+    selectedDesignByColor.value = {}
+    selectedDesignIndex.value = -1
     showSizeModal.value = true
   } else {
     addToQuotation(
@@ -268,6 +424,9 @@ const handleAddToCart = () => {
         categoryName: categoryName.value,
         description: props.product.description || '',
         inStock: true,
+        type: promoFields.value.type,
+        aplicaIva: promoFields.value.aplicaIva,
+        discountPercent: promoFields.value.discountPercent,
       },
       1,
     )
@@ -276,28 +435,47 @@ const handleAddToCart = () => {
 }
 
 const confirmAddToCart = () => {
-  for (const size of selectedSizes.value) {
-    addToQuotation(
-      {
-        id: props.product.id,
-        name: props.product.name,
-        sku: props.product.id,
-        brand: 'Fundación Maranatha PHES',
-        price: props.product.price,
-        image: productImage.value,
-        category: props.product.category,
-        categoryName: categoryName.value,
-        description: props.product.description || '',
-        inStock: true,
-      },
-      1,
-      size,
-    )
+  // Imagen y variante por línea: diseño asignado a ese color → imagen del color
+  // → primera imagen; characteristic = color + "Diseño N" unidos por " | "
+  const buildProduct = (color: string, designImage: string) => ({
+    id: props.product.id,
+    name: props.product.name,
+    sku: props.product.id,
+    brand: 'Fundación Maranatha PHES',
+    price: props.product.price,
+    image: designImage || variantImagesMap.value[color] || productImage.value,
+    category: props.product.category,
+    categoryName: categoryName.value,
+    description: props.product.description || '',
+    inStock: true,
+    type: promoFields.value.type,
+    aplicaIva: promoFields.value.aplicaIva,
+    discountPercent: promoFields.value.discountPercent,
+  })
+
+  if (selectedSizes.value.length > 0) {
+    // Una línea por cada color, cada una con SU diseño asignado
+    for (const color of selectedSizes.value) {
+      const designImage = designUrlFor(color)
+      const characteristic = [color, designLabelFor(color)].filter(Boolean).join(' | ')
+      addToQuotation(buildProduct(color, designImage), 1, characteristic || undefined)
+    }
+  } else {
+    // Producto con solo diseños: una línea con el diseño global elegido
+    const designImage = selectedDesignIndex.value >= 0 ? designImages.value[selectedDesignIndex.value] || '' : ''
+    const characteristic =
+      designImage && selectedDesignIndex.value >= 0
+        ? `Diseño ${selectedDesignIndex.value + 1}`
+        : undefined
+    addToQuotation(buildProduct('', designImage), 1, characteristic)
   }
   showSizeModal.value = false
   selectedSizes.value = []
+  selectedDesignByColor.value = {}
   openDrawer()
 }
+
+const canConfirm = computed(() => selectedSizes.value.length > 0 || hasDesignChoices.value)
 
 const formatPrice = (price: number) => {
   return price.toLocaleString('es-CO')

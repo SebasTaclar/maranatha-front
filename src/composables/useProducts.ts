@@ -1,6 +1,7 @@
 import { ref, computed, watch } from 'vue'
 import { useCategories } from './useCategories'
 import { useBackendProducts } from './useBackendProducts'
+import type { ProductExtraData } from '@/types/ProductType'
 
 // Tipos para productos
 export interface Product {
@@ -23,7 +24,7 @@ export interface Product {
   isFeatured?: boolean
   isNew?: boolean
   isOffer?: boolean
-  extraData?: Record<string, unknown>
+  extraData?: ProductExtraData | string
   createdAt: Date
   updatedAt?: Date
 }

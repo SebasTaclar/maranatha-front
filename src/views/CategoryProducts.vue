@@ -1,4 +1,4 @@
-﻿<template>
+<template>
   <div class="category-page">
     <!-- HERO -->
     <section class="hero">
@@ -145,7 +145,16 @@
               </button>
             </div>
             <div class="card-info">
-              <h3 class="prod-name">{{ p.name }}</h3>
+              <h3 class="prod-name">{{ splitProductName(p.name).title }}</h3>
+              <div
+                v-if="plainPreview(p.description, 68, false)"
+                class="prod-desc-preview-wrap"
+              >
+                <p class="prod-desc-preview">{{ plainPreview(p.description, 68, false) }}</p>
+                <button class="see-more" type="button" @click.stop="openQuickView(p)">
+                  Ver más
+                </button>
+              </div>
               <div class="price-row">
                 <span class="price">${{ p.price.toLocaleString('es-CO') }} COP</span>
                 <span
@@ -154,6 +163,9 @@
                   >${{ p.originalPrice.toLocaleString('es-CO') }}</span
                 >
               </div>
+              <p v-if="getPromotionText(getProductPromoFields(p).type, getProductPromoFields(p).discountPercent)" class="promo-note">
+                {{ getPromotionText(getProductPromoFields(p).type, getProductPromoFields(p).discountPercent) }}
+              </p>
               <button
                 v-if="p.status === 'available'"
                 class="add-btn"
@@ -280,11 +292,24 @@
         class="fixed inset-0 z-[2300] bg-black/40 backdrop-blur-sm flex items-center justify-center p-4"
         @click.self="resetSizeSelection"
       >
-        <div class="bg-white rounded-2xl p-5 w-full max-w-xs shadow-xl" @click.stop>
+        <div class="relative bg-white rounded-2xl p-6 w-full max-w-md shadow-xl" @click.stop>
+          <button
+            type="button"
+            @click="resetSizeSelection"
+            aria-label="Cerrar"
+            class="absolute top-3 right-3 w-8 h-8 rounded-full flex items-center justify-center text-[#4b5f55] hover:bg-[#fdf6e9] hover:text-[#003d1f] transition-all"
+          >
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <path d="M18 6L6 18M6 6l12 12" />
+            </svg>
+          </button>
           <h4 class="font-callisto font-bold text-lg text-[#003d1f] mb-1">Escoge tu variante</h4>
           <p class="font-roundo text-xs text-[#5d6f66] mb-4">
-            {{ selectedProduct?.name }}
+            {{ selectedProduct ? splitProductName(selectedProduct.name).title : '' }}
           </p>
+          <div v-if="hasDesignChoices" class="font-roundo text-xs font-bold text-[#003d1f] mb-2">
+            Elige el color:
+          </div>
           <div class="flex flex-wrap gap-2 mb-5">
             <button
               v-for="color in selectedProduct?.colors"
@@ -301,18 +326,151 @@
               {{ color }}
             </button>
           </div>
+          <!-- Diseño por color: una fila por cada color elegido -->
+          <div v-if="hasDesignChoices" class="mb-5">
+            <template v-if="selectedSizes.length > 0">
+              <div v-for="color in selectedSizes" :key="color" class="mb-3">
+                <div class="flex items-center justify-between mb-1">
+                  <div
+                    class="font-roundo text-[10px] font-bold text-[#2d4f3e] uppercase tracking-wide"
+                  >
+                    {{ color }}
+                  </div>
+                  <span
+                    v-if="designIndexFor(color) >= 0"
+                    class="font-roundo text-[10px] text-[#5d6f66]"
+                  >
+                    Diseño {{ designIndexFor(color) + 1 }} seleccionado
+                  </span>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    @click="selectDesignForColor(color, -1)"
+                    :aria-pressed="designIndexFor(color) === -1"
+                    :class="[
+                      'w-12 h-12 rounded-xl border-2 overflow-hidden p-1 transition-all font-roundo text-[9px] font-bold text-[#003d1f] flex items-center justify-center text-center leading-tight',
+                      designIndexFor(color) === -1
+                        ? 'border-[#2d4f3e] ring-1 ring-[#2d4f3e]'
+                        : 'border-[#e5e0d1] hover:border-[#2d4f3e]',
+                    ]"
+                  >
+                    Sin diseño
+                  </button>
+                  <button
+                    v-for="(url, idx) in selectedDesignImages"
+                    :key="idx"
+                    type="button"
+                    @mouseenter="hoverDesignUrl = url"
+                    @mouseleave="hoverDesignUrl = null"
+                    @click="selectDesignForColor(color, idx); hoverDesignUrl = null"
+                    :aria-pressed="designIndexFor(color) === idx"
+                    :class="[
+                      'w-12 h-12 rounded-xl border-2 overflow-hidden p-0 transition-all',
+                      designIndexFor(color) === idx
+                        ? 'border-[#2d4f3e] ring-2 ring-[#2d4f3e] scale-110'
+                        : 'border-[#e5e0d1] hover:border-[#2d4f3e] hover:scale-105',
+                    ]"
+                  >
+                    <img
+                      :src="url"
+                      :alt="`Dise�o ${idx + 1}`"
+                      class="w-full h-full object-cover"
+                      loading="lazy"
+                    />
+                  </button>
+                </div>
+                <div v-if="designUrlForSelected(color)" class="mt-2 flex items-center gap-2">
+                  <img
+                    :src="designUrlForSelected(color)"
+                    :alt="`Dise�o seleccionado para ${color}`"
+                    class="w-20 h-20 rounded-xl border-2 border-[#2d4f3e] object-cover shadow-sm"
+                    loading="lazy"
+                  />
+                  <span class="font-roundo text-[10px] text-[#5d6f66]">Dise�o seleccionado</span>
+                </div>
+              </div>
+            </template>
+            <!-- Producto con solo diseños: un solo selector -->
+            <template v-else>
+              <div class="font-roundo text-xs font-bold text-[#003d1f] mb-2">
+                Selecciona un diseño:
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  @click="selectedDesignIndex = -1"
+                  :aria-pressed="selectedDesignIndex === -1"
+                  :class="[
+                    'w-12 h-12 rounded-xl border-2 overflow-hidden p-1 transition-all font-roundo text-[9px] font-bold text-[#003d1f] flex items-center justify-center text-center leading-tight',
+                    selectedDesignIndex === -1
+                      ? 'border-[#2d4f3e] ring-1 ring-[#2d4f3e]'
+                      : 'border-[#e5e0d1] hover:border-[#2d4f3e]',
+                  ]"
+                >
+                  Sin diseño
+                </button>
+                <button
+                  v-for="(url, idx) in selectedDesignImages"
+                  :key="idx"
+                  type="button"
+                  @mouseenter="hoverDesignUrl = url"
+                  @mouseleave="hoverDesignUrl = null"
+                  @click="selectedDesignIndex = idx; hoverDesignUrl = null"
+                  :aria-pressed="selectedDesignIndex === idx"
+                  :class="[
+                    'w-12 h-12 rounded-xl border-2 overflow-hidden p-0 transition-all',
+                    selectedDesignIndex === idx
+                      ? 'border-[#2d4f3e] ring-2 ring-[#2d4f3e] scale-110'
+                      : 'border-[#e5e0d1] hover:border-[#2d4f3e] hover:scale-105',
+                  ]"
+                >
+                  <img
+                    :src="url"
+                    :alt="`Dise�o ${idx + 1}`"
+                    class="w-full h-full object-cover"
+                    loading="lazy"
+                  />
+                </button>
+              </div>
+              <p class="font-roundo text-[10px] text-[#5d6f66] mt-1">
+                {{
+                  selectedDesignIndex === null
+                    ? 'Selecciona un diseño'
+                    : selectedDesignIndex === -1
+                      ? 'Sin diseño'
+                      : `Diseño ${selectedDesignIndex + 1} de ${selectedDesignImages.length}`
+                }}
+              </p>
+              <div v-if="selectedGlobalDesignUrl" class="mt-3 flex items-center gap-2">
+                <img
+                  :src="selectedGlobalDesignUrl"
+                  alt="Diseño seleccionado"
+                  class="w-24 h-24 rounded-xl border-2 border-[#2d4f3e] object-cover shadow-sm"
+                  loading="lazy"
+                />
+                <span class="font-roundo text-[10px] text-[#5d6f66]">Diseño seleccionado</span>
+              </div>
+            </template>
+          </div>
           <p
             v-if="selectedSizes.length > 0"
             class="font-roundo text-xs text-[#5d6f66] mb-3 text-center"
           >
             {{ selectedSizes.length }} variante(s) seleccionada(s)
           </p>
+          <p
+            v-if="!canConfirmSize"
+            class="font-roundo text-[11px] text-[#b3541e] mb-2 text-center"
+          >
+            Selecciona el color y el diseño para continuar
+          </p>
           <button
             @click="confirmAddToCart"
-            :disabled="selectedSizes.length === 0"
+            :disabled="!canConfirmSize"
             :class="[
               'w-full py-2.5 rounded-xl font-roundo text-sm font-medium transition-all mb-2',
-              selectedSizes.length > 0
+              canConfirmSize
                 ? 'bg-[#003d1f] text-white hover:bg-[#d7aa67] hover:text-[#003d1f]'
                 : 'bg-gray-200 text-gray-400 cursor-not-allowed',
             ]"
@@ -328,6 +486,26 @@
         </div>
       </div>
     </Transition>
+      <Transition
+        enter-active-class="transition-all duration-150"
+        enter-from-class="opacity-0 scale-95"
+        enter-to-class="opacity-100 scale-100"
+        leave-active-class="transition-all duration-100"
+        leave-from-class="opacity-100 scale-100"
+        leave-to-class="opacity-0 scale-95"
+      >
+        <div
+          v-if="hoverDesignUrl"
+          class="fixed inset-0 z-[2400] pointer-events-none flex items-center justify-center"
+        >
+          <img
+            :src="hoverDesignUrl"
+            alt="Vista previa del diseño"
+            class="w-56 h-56 rounded-2xl bg-white object-contain border-2 border-[#2d4f3e] shadow-2xl p-2"
+          />
+        </div>
+      </Transition>
+
   </Teleport>
 </template>
 
@@ -335,8 +513,16 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useProducts } from '@/composables/useProducts'
-import { useQuotation } from '@/composables/useQuotation'
+import {
+  useQuotation,
+  getProductPromoFields,
+  getPromotionText,
+  isDesignsEligible,
+  getProductDesignImages,
+  getProductVariantImages,
+} from '@/composables/useQuotation'
 import { useProductQuickView } from '@/composables/useProductQuickView'
+import { plainPreview } from '@/utils/richText'
 import type { Product } from '@/types/ProductType'
 
 const props = defineProps<{ slug: string; title?: string }>()
@@ -374,6 +560,8 @@ onUnmounted(() => mobileQuery.removeEventListener('change', handleMediaChange))
 const resetSizeSelection = () => {
   showSizeModal.value = false
   selectedSizes.value = []
+  selectedDesignByColor.value = {}
+  selectedDesignIndex.value = null
 }
 
 const placeholderImage = 'https://placehold.co/400x300/f5f0e8/003d1f?text=Maranatha+PHES'
@@ -569,6 +757,23 @@ function categoryName(categoryId: string): string {
   )
 }
 
+// El nombre del producto puede traer "Título | Subtítulo" separados por barra
+// vertical; sin separador se muestra el nombre completo y no hay subtítulo
+function splitProductName(name: string): { title: string; subtitle: string } {
+  const raw = name || ''
+  const parts = raw.split('|')
+  if (parts.length === 1) {
+    return { title: raw.trim(), subtitle: '' }
+  }
+  return {
+    title: (parts[0] || '').trim(),
+    subtitle: parts
+      .slice(1)
+      .join('|')
+      .trim(),
+  }
+}
+
 function getStatusText(status: string) {
   switch (status) {
     case 'available':
@@ -595,10 +800,70 @@ function statusClass(status: string) {
   }
 }
 
+// ===== Diseños (extraData.designImages): selección visual junto al color =====
+const selectedDesignIndex = ref<number | null>(null)
+const hoverDesignUrl = ref<string | null>(null)
+
+const selectedGlobalDesignUrl = computed(() =>
+  selectedDesignIndex.value !== null && selectedDesignIndex.value >= 0
+    ? selectedDesignImages.value[selectedDesignIndex.value] || ''
+    : '',
+)
+const selectedDesignByColor = ref<Record<string, number>>({})
+
+const selectedDesignImages = computed<string[]>(() => getProductDesignImages(selectedProduct.value))
+
+const selectedDesignsEligible = computed(() =>
+  selectedProduct.value
+    ? isDesignsEligible(selectedProduct.value, categoryName(selectedProduct.value.category))
+    : false,
+)
+
+const hasDesignChoices = computed(
+  () => selectedDesignsEligible.value && selectedDesignImages.value.length > 0,
+)
+
+const selectedVariantImagesMap = computed<Record<string, string>>(() =>
+  getProductVariantImages(selectedProduct.value),
+)
+
+function designIndexFor(color: string): number {
+  const idx = selectedDesignByColor.value[color]
+  return typeof idx === 'number' ? idx : -1
+}
+
+function designChosenFor(color: string): boolean {
+  return typeof selectedDesignByColor.value[color] === 'number'
+}
+
+function selectDesignForColor(color: string, idx: number) {
+  selectedDesignByColor.value = { ...selectedDesignByColor.value, [color]: idx }
+}
+
+function designLabelFor(color: string): string {
+  const idx = designIndexFor(color)
+  return idx >= 0 ? `Diseño ${idx + 1}` : ''
+}
+
+const canConfirmSize = computed(() => {
+  if (!selectedProduct.value) return false
+  const hasColors = (selectedProduct.value.colors?.length ?? 0) > 0
+  if (hasColors) {
+    if (selectedSizes.value.length === 0) return false
+    if (hasDesignChoices.value) return selectedSizes.value.every((color) => designChosenFor(color))
+    return true
+  }
+  if (hasDesignChoices.value) return selectedDesignIndex.value !== null
+  return true
+})
+
 function addProductToCart(p: Product) {
-  if (p.colors && p.colors.length > 0) {
+  const promo = getProductPromoFields(p)
+  if ((p.colors && p.colors.length > 0) || hasDesignChoices.value) {
     selectedProduct.value = p
     selectedSizes.value = []
+    selectedDesignByColor.value = {}
+    selectedDesignIndex.value = null
     showSizeModal.value = true
   } else {
     addToQuotation(
@@ -614,6 +879,9 @@ function addProductToCart(p: Product) {
         description: p.description,
         inStock: p.status === 'available',
         originalPrice: p.originalPrice,
+        type: promo.type,
+        aplicaIva: promo.aplicaIva,
+        discountPercent: promo.discountPercent,
       },
       1,
     )
@@ -630,29 +898,55 @@ function toggleSize(size: string) {
 function confirmAddToCart() {
   if (!selectedProduct.value) return
   const p = selectedProduct.value
-  for (const size of selectedSizes.value) {
-    addToQuotation(
-      {
-        id: p.id,
-        name: p.name,
-        sku: p.sku || 'N/A',
-        brand: p.brand || 'N/A',
-        price: p.price,
-        image: p.images?.[0] || '',
-        category: String(p.category || ''),
-        categoryName: categoryName(p.category),
-        description: p.description,
-        inStock: p.status === 'available',
-        originalPrice: p.originalPrice,
-      },
-      1,
-      size,
-    )
+  const promo = getProductPromoFields(p)
+
+  const buildProduct = (color: string, designImage: string) => ({
+    id: p.id,
+    name: p.name,
+    sku: p.sku || 'N/A',
+    brand: p.brand || 'N/A',
+    price: p.price,
+    image: designImage || selectedVariantImagesMap.value[color] || p.images?.[0] || '',
+    category: String(p.category || ''),
+    categoryName: categoryName(p.category),
+    description: p.description,
+    inStock: p.status === 'available',
+    originalPrice: p.originalPrice,
+    type: promo.type,
+    aplicaIva: promo.aplicaIva,
+    discountPercent: promo.discountPercent,
+  })
+
+  if (selectedSizes.value.length > 0) {
+    // Una línea por cada color, cada una con SU diseño asignado
+    for (const color of selectedSizes.value) {
+      const designImage = selectedDesignsEligible.value ? designUrlForSelected(color) : ''
+      const characteristic = [color, designLabelFor(color)].filter(Boolean).join(' | ')
+      addToQuotation(buildProduct(color, designImage), 1, characteristic || undefined)
+    }
+  } else {
+    // Producto con solo diseños: una línea con el diseño global elegido
+    const designImage =
+      selectedDesignsEligible.value && selectedDesignIndex.value !== null
+        ? selectedDesignImages.value[selectedDesignIndex.value] || ''
+        : ''
+    const characteristic =
+      designImage && selectedDesignIndex.value !== null && selectedDesignIndex.value >= 0
+        ? `Dise�o ${selectedDesignIndex.value + 1}`
+        : undefined
+    addToQuotation(buildProduct('', designImage), 1, characteristic)
   }
   showSizeModal.value = false
   selectedProduct.value = null
   selectedSizes.value = []
+  selectedDesignByColor.value = {}
   openDrawer()
+}
+
+// Diseño del color elegido (por producto seleccionado en el modal)
+function designUrlForSelected(color: string): string {
+  const idx = designIndexFor(color)
+  return idx >= 0 ? selectedDesignImages.value[idx] || '' : ''
 }
 
 function openQuickView(p: Product) {
@@ -705,6 +999,8 @@ const applySubcategoriaQuery = () => {
   const sub = route.query.subcategoria
   if (typeof sub === 'string' && sub.trim()) {
     searchTerm.value = sub.trim()
+  } else {
+    searchTerm.value = ''
   }
 }
 
@@ -1269,6 +1565,44 @@ defineOptions({ name: 'CategoryProductsView' })
   overflow: hidden;
 }
 
+.prod-desc-preview-wrap {
+  position: relative;
+  width: 100%;
+  margin: 0.35rem 0 0;
+}
+
+/* Máximo 2 líneas garantizado; el botón "Ver más" se ancla al final de la
+   2ª línea con fondo difuminado que cubre cualquier texto desbordado */
+.prod-desc-preview {
+  margin: 0;
+  font-family: 'Roundo', 'Nunito', sans-serif;
+  font-size: 0.75rem;
+  color: #6b6b62;
+  line-height: 1.45;
+  text-align: justify;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.see-more {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  padding-left: 1.6rem;
+  background: linear-gradient(to right, rgba(255, 255, 255, 0), #ffffff 1.1rem);
+  font-family: 'Roundo', 'Nunito', sans-serif;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #00633d;
+  cursor: pointer;
+}
+
+.see-more:hover {
+  color: #003d1f;
+}
+
 .price-row {
   margin-top: 0.4rem;
   display: flex;
@@ -1279,7 +1613,7 @@ defineOptions({ name: 'CategoryProductsView' })
 .price {
   font-family: 'Roundo', 'Nunito', sans-serif;
   font-weight: 700;
-  font-size: 1rem;
+  font-size: 1.1rem;
   color: #00633d;
 }
 
@@ -1287,6 +1621,14 @@ defineOptions({ name: 'CategoryProductsView' })
   font-size: 0.75rem;
   text-decoration: line-through;
   color: #9b8b7f;
+}
+
+.promo-note {
+  margin-top: 0.25rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #c0564c;
+  font-family: 'Roundo', 'Nunito', sans-serif;
 }
 
 .add-btn {
@@ -1510,6 +1852,15 @@ defineOptions({ name: 'CategoryProductsView' })
   .prod-name {
     font-size: 0.85rem;
     -webkit-line-clamp: 2;
+  }
+
+  .prod-desc-preview,
+  .see-more {
+    font-size: 0.7rem;
+  }
+
+  .see-more {
+    padding-left: 1.3rem;
   }
 
   .price {

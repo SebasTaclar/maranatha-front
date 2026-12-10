@@ -138,17 +138,17 @@ const avatars = [
 const galleryPhotos = [
   'https://res.cloudinary.com/dlwzazojt/image/upload/v1793029237/Maranatha_phes05_tthfbk.webp',
   'https://res.cloudinary.com/dlwzazojt/image/upload/v1793029237/Maranatha_phes06_rt3ybl.webp',
-  'https://res.cloudinary.com/dlwzazojt/image/upload/v1793029232/Maranatha_phes17_xktvhw.webp',
-  'https://res.cloudinary.com/dlwzazojt/image/upload/v1793029230/Maranatha_phes27_ssmcta.webp',
+  'https://res.cloudinary.com/dlwzazojt/image/upload/v1796776165/ABRAN_A_JESUCRSITO_1_tdagwk.jpg',
+  'https://res.cloudinary.com/dlwzazojt/image/upload/v1796774911/NI%C3%91OS_2_ozterx.jpg',
   'https://res.cloudinary.com/dlwzazojt/image/upload/v1793029232/Maranatha_phes15_tj0vgr.webp',
   'https://res.cloudinary.com/dlwzazojt/image/upload/v1793029231/Maranatha_phes11_epqwlo.webp',
-  'https://res.cloudinary.com/dlwzazojt/image/upload/v1793029230/Maranatha_phes08_jkmdn9.webp',
-  'https://res.cloudinary.com/dlwzazojt/image/upload/v1793029230/Maranatha_phes03_ssk9az.webp',
-  'https://res.cloudinary.com/dlwzazojt/image/upload/v1793029230/Maranatha_phes35_sfrd9i.webp',
-  'https://res.cloudinary.com/dlwzazojt/image/upload/v1793029230/Maranatha_phes28_yeh2rz.webp',
-  'https://res.cloudinary.com/dlwzazojt/image/upload/v1793029230/Maranatha_phes09_n1vwvv.webp',
-  'https://res.cloudinary.com/dlwzazojt/image/upload/v1793029231/Maranatha_phes25_loidjh.webp',
-  'https://res.cloudinary.com/dlwzazojt/image/upload/v1793029231/Maranatha_phes29_ifj201.webp'
+  'https://res.cloudinary.com/dlwzazojt/image/upload/v1796775442/EVAN_CRUCES_1_zbuboj.jpg',
+  'https://res.cloudinary.com/dlwzazojt/image/upload/v1796775365/ABRAN_A_JESUCRISTO_2_vpnj1e.jpg',
+  'https://res.cloudinary.com/dlwzazojt/image/upload/v1796776763/GOLDEN_Y_FUN_1_fju6yo.jpg',
+  'https://res.cloudinary.com/dlwzazojt/image/upload/v1796774732/NI%C3%91OS_11_dm90wm.jpg',
+  'https://res.cloudinary.com/dlwzazojt/image/upload/v1796776762/20260920_080540.jpg_mehdeo.jpg',
+  'https://res.cloudinary.com/dlwzazojt/image/upload/v1796775529/BICENTENARIO_3_nrak2k.jpg',
+  'https://res.cloudinary.com/dlwzazojt/image/upload/v1796775257/NI%C3%91OS_10_yoakqp.jpg'
 ]
 
 const currentIndex = ref(0)

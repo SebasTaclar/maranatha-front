@@ -5,6 +5,7 @@ export * from './apiConfig'
 export * from './authService'
 export * from './brandService'
 export * from './categoryService'
+export * from './eventService'
 export * from './productService'
 export * from './paymentService'
 
@@ -23,3 +24,10 @@ export type {
   CreateCategoryResponse,
   GetCategoriesResponse,
 } from '@/types/CategoryType'
+export type {
+  Event,
+  CreateEventRequest,
+  CreateEventResponse,
+  GetEventsResponse,
+  EventUI,
+} from '@/types/EventType'

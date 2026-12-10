@@ -424,6 +424,7 @@ const navLinks = [
   { to: '/', label: 'Inicio', section: 'inicio' },
   { to: '/#categorias', label: 'Colecciones', section: 'categorias' },
   { to: '/nosotros', label: 'Nosotros', section: 'nosotros' },
+  { to: '/calendario', label: 'Calendario' },
   { to: '/productos', label: 'Tienda', hasDropdown: true },
   { to: '/contacto', label: 'Contacto', section: 'contacto' },
 ]
