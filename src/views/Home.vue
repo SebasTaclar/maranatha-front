@@ -4,14 +4,13 @@
 
     <WelcomeSection />
 
-    <!-- ProductsSection conservada, pero temporalmente oculta. -->
-    <ProductsSection v-if="false" />
-
     <EmotionalBanner />
 
     <JoinUsSection />
 
     <Benefits />
+
+    <ProductsSection />
 
     <Testimonials />
 

@@ -15,58 +15,45 @@ export type TermsPageData = {
 
 export const termsEs: TermsPageData = {
   intro:
-    'Queremos que tu experiencia con la Fundación Maranatha PHES sea clara y segura. Al interactuar con nuestros servicios y canales oficiales aceptas las siguientes condiciones:',
+    'Al usar la tienda virtual y los canales de donación de la Fundación Maranatha PHES aceptas las siguientes condiciones generales. Este documento es informativo y podrá actualizarse.',
   sections: [
     {
-      title: '1. Productos y tallas',
+      title: '1. Uso de la tienda',
       paragraphs: [
-        'Antes de comprar, revisa la descripción del producto y nuestra guía de tallas.',
-        'Los colores pueden presentar pequeñas variaciones según la pantalla o iluminación de las fotografías.',
+        'Los productos ofrecidos en la tienda están disponibles mientras exista inventario y su estado se indica en cada publicación.',
+        'Te recomendamos revisar la descripción, precio e imágenes de cada producto antes de realizar tu compra.',
       ],
     },
     {
-      title: '2. Pagos',
+      title: '2. Compras y pagos',
       paragraphs: [
-        'Todos los precios están expresados en pesos colombianos (COP).',
-        'Tu pedido quedará confirmado una vez el pago sea aprobado por el medio de pago seleccionado.',
+        'Los precios están expresados en pesos colombianos (COP) y pueden variar sin previo aviso.',
+        'Una compra se considera confirmada cuando el pago es aprobado por el medio de pago seleccionado.',
       ],
     },
     {
-      title: '3. Envíos',
+      title: '3. Envíos y entregas',
       paragraphs: [
-        'Realizamos envíos a los destinos habilitados en nuestra tienda.',
-        'El costo y tiempo estimado de entrega serán informados durante el proceso de compra.',
-        'Los tiempos pueden variar por novedades de la transportadora o situaciones externas.',
+        'El costo y tiempo de entrega se informan durante el proceso de compra y pueden variar por novedades de la transportadora.',
       ],
     },
     {
-      title: '4. Cambios',
+      title: '4. Cambios y garantía',
       paragraphs: [
-        'Puedes solicitar un cambio de talla o referencia dentro de los 15 días calendario siguientes a la entrega.',
-        'La prenda debe estar sin usar, sin lavar, con sus etiquetas originales y en perfecto estado.',
-        'Los cambios están sujetos a disponibilidad.',
-        'Si el cambio es por talla, color o referencia, el costo del transporte será asumido por el cliente.',
-        'Si la Fundación Maranatha PHES comete un error en la gestión de una solicitud, brindaremos la orientación y solución correspondiente.',
+        'Los cambios y garantías se rigen por la legislación colombiana vigente. Para gestionarlos, escríbenos por nuestros canales oficiales con tu número de pedido y la descripción de la novedad.',
       ],
     },
     {
-      title: '5. Derecho de retracto',
+      title: '5. Donaciones',
       paragraphs: [
-        'En las compras realizadas por nuestra tienda virtual podrás ejercer el derecho de retracto dentro de los 5 días hábiles siguientes a la entrega, cuando legalmente corresponda y de acuerdo con las condiciones establecidas por la legislación colombiana.',
+        'Las donaciones son aportes voluntarios destinados a la misión social y espiritual de la Fundación y no constituyen una compra.',
+        'Una vez aprobada la donación, el aporte se destina íntegramente a nuestros programas.',
       ],
     },
     {
-      title: '6. Garantía',
+      title: '6. Datos personales',
       paragraphs: [
-        'Si tu producto presenta un posible defecto de fabricación, confección o material, comunícate con nosotros con tu número de pedido, descripción de la novedad y fotografías.',
-        'Revisaremos el caso conforme a la garantía legal aplicable.',
-      ],
-    },
-    {
-      title: '7. Cuidado de las prendas',
-      paragraphs: [
-        'Sigue siempre las instrucciones de lavado de la etiqueta.',
-        'Después de utilizar las prendas en playa o piscina, recomendamos retirar residuos de cloro, sal, arena y bloqueador para ayudar a conservarlas.',
+        'La información que nos proporcionas se utiliza únicamente para procesar tu compra o donación y comunicarnos contigo, conforme a la normativa de protección de datos aplicable.',
       ],
     },
   ],
@@ -79,58 +66,45 @@ export const termsEs: TermsPageData = {
 
 export const termsEn: TermsPageData = {
   intro:
-    'We want your experience with Fundación Maranatha PHES to be clear and secure. By using our services and official channels, you accept the following conditions:',
+    'By using the online store and the donation channels of Fundación Maranatha PHES you accept the following general conditions. This document is informational and may be updated.',
   sections: [
     {
-      title: '1. Products and sizes',
+      title: '1. Use of the store',
       paragraphs: [
-        'Before purchasing, check the product description and our size guide.',
-        'Colors may have slight variations depending on the screen or lighting in the photographs.',
+        'Products offered in the store are available while stock lasts, and their status is shown in each listing.',
+        'We recommend reviewing the description, price, and images of each product before purchasing.',
       ],
     },
     {
-      title: '2. Payments',
+      title: '2. Purchases and payments',
       paragraphs: [
-        'All prices are expressed in Colombian pesos (COP).',
-        'Your order will be confirmed once the payment is approved by the selected payment method.',
+        'Prices are expressed in Colombian pesos (COP) and may change without prior notice.',
+        'A purchase is considered confirmed once the payment is approved by the selected payment method.',
       ],
     },
     {
-      title: '3. Shipping',
+      title: '3. Shipping and delivery',
       paragraphs: [
-        'We ship to destinations enabled in our store.',
-        'The shipping cost and estimated delivery time will be provided during the checkout process.',
-        'Times may vary due to carrier updates or external circumstances.',
+        'Shipping cost and delivery time are provided during the checkout process and may vary due to carrier updates.',
       ],
     },
     {
-      title: '4. Exchanges',
+      title: '4. Exchanges and warranty',
       paragraphs: [
-        'You may request a size or reference exchange within 15 calendar days following delivery.',
-        'The garment must be unworn, unwashed, with its original tags and in perfect condition.',
-        'Exchanges are subject to availability.',
-        'If the exchange is for size, color, or reference, the shipping cost will be covered by the customer.',
-        'If Fundación Maranatha PHES makes an error while handling a request, we will provide the corresponding guidance and solution.',
+        'Exchanges and warranties are governed by current Colombian legislation. To request them, contact us through our official channels with your order number and a description of the issue.',
       ],
     },
     {
-      title: '5. Right of withdrawal',
+      title: '5. Donations',
       paragraphs: [
-        'For purchases made through our online store, you may exercise the right of withdrawal within 5 business days following delivery, when legally applicable and in accordance with the conditions established by Colombian legislation.',
+        'Donations are voluntary contributions destined for the social and spiritual mission of the Foundation and do not constitute a purchase.',
+        'Once the donation is approved, the contribution is fully allocated to our programs.',
       ],
     },
     {
-      title: '6. Warranty',
+      title: '6. Personal data',
       paragraphs: [
-        'If your product presents a possible manufacturing, assembly, or material defect, contact us with your order number, description of the issue, and photographs.',
-        'We will review the case in accordance with the applicable legal warranty.',
-      ],
-    },
-    {
-      title: '7. Garment care',
-      paragraphs: [
-        'Always follow the washing instructions on the label.',
-        'After using garments at the beach or pool, we recommend removing chlorine, salt, sand, and sunscreen residues to help preserve them.',
+        'The information you provide is used only to process your purchase or donation and to communicate with you, in accordance with applicable data protection regulations.',
       ],
     },
   ],

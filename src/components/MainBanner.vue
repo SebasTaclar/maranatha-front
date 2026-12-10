@@ -1,10 +1,11 @@
 <template>
   <section class="main-banner">
     <div class="main-banner-viewport">
-      <div class="main-banner-track" :style="{ transform: `translateX(-${currentSlide * 100}%)` }">
+      <div v-if="initialLoading" class="main-banner-skeleton" aria-hidden="true"></div>
+      <div v-else class="main-banner-track" :style="{ transform: `translateX(-${currentSlide * 100}%)` }">
         <div
           v-for="(slide, index) in slides"
-          :key="slide.image"
+          :key="index"
           class="main-banner-slide"
           :class="{ 'main-banner-slide--cover': !slide.title }"
           :aria-hidden="index !== currentSlide"
@@ -61,6 +62,7 @@
       </div>
 
       <button
+        v-if="!initialLoading"
         type="button"
         class="main-banner-nav main-banner-nav--prev"
         aria-label="Slide anterior"
@@ -70,6 +72,7 @@
       </button>
 
       <button
+        v-if="!initialLoading"
         type="button"
         class="main-banner-nav main-banner-nav--next"
         aria-label="Siguiente slide"
@@ -78,10 +81,10 @@
         <svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6" /></svg>
       </button>
 
-      <div class="main-banner-dots">
+      <div v-if="!initialLoading" class="main-banner-dots">
         <button
           v-for="(slide, index) in slides"
-          :key="slide.image"
+          :key="index"
           type="button"
           class="main-banner-dot"
           :class="{ 'main-banner-dot--active': currentSlide === index }"
@@ -95,8 +98,10 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
+import { useBanners } from '@/composables/useBanners'
+import { BANNER_POSITIONS } from '@/config/bannerPositions'
 
 interface BannerSlide {
   image: string
@@ -113,7 +118,8 @@ interface BannerSlide {
 
 const shapeImage = 'https://res.cloudinary.com/dlwzazojt/image/upload/v1793030028/main-slider-shape-2_plcoyl.png'
 
-const slides: BannerSlide[] = [
+// Slides por defecto (una por posición del carrusel, en orden)
+const defaultSlides: BannerSlide[] = [
   {
     image:
       'https://res.cloudinary.com/dwbymtg5x/image/upload/v1792945873/banner_mes_de_la_biblia_sin_logo_4000x1756.png',
@@ -150,19 +156,43 @@ const slides: BannerSlide[] = [
   },
 ]
 
+const { banners, loading, loadBanners } = useBanners()
+
+// Cada slide toma la imagen del banner activo de su posición (por `name`).
+// Si no hay banner, se conserva la imagen por defecto.
+const slides = computed<BannerSlide[]>(() =>
+  defaultSlides.map((slide, index) => {
+    const positionId = BANNER_POSITIONS[index]?.id
+    if (!positionId) return slide
+    const banner = banners.value.find(
+      (b) => b.isActive && b.name === positionId && b.content?.url,
+    )
+    if (!banner?.content?.url) return slide
+    // Cache-buster: si el admin sobreescribe la misma URL de imagen,
+    // updatedAt cambia y obliga al navegador/CDN a traer la versión nueva
+    const stamp = banner.updatedAt ? `?t=${new Date(banner.updatedAt).getTime()}` : ''
+    return { ...slide, image: `${banner.content.url}${stamp}` }
+  }),
+)
+
+// Mientras no llegue la primera carga del admin no se muestran los defaults,
+// para evitar el destello de imágenes antiguas
+const initialLoading = computed(() => loading.value && banners.value.length === 0)
+
 const currentSlide = ref(0)
 
 const nextSlide = () => {
-  currentSlide.value = (currentSlide.value + 1) % slides.length
+  currentSlide.value = (currentSlide.value + 1) % slides.value.length
 }
 
 const prevSlide = () => {
-  currentSlide.value = (currentSlide.value - 1 + slides.length) % slides.length
+  currentSlide.value = (currentSlide.value - 1 + slides.value.length) % slides.value.length
 }
 
 let autoplayTimer: ReturnType<typeof setInterval> | undefined
 
 onMounted(() => {
+  loadBanners()
   autoplayTimer = setInterval(nextSlide, 10000)
 })
 
@@ -193,6 +223,23 @@ defineOptions({ name: 'MainBanner' })
   display: flex;
   height: 100%;
   transition: transform 0.7s ease-out;
+}
+
+/* Placeholder mientras carga la primera respuesta del admin */
+.main-banner-skeleton {
+  height: 100%;
+  background: linear-gradient(110deg, #003d1f 30%, rgba(255, 255, 255, 0.08) 50%, #003d1f 70%);
+  background-size: 200% 100%;
+  animation: banner-skeleton 1.4s ease infinite;
+}
+
+@keyframes banner-skeleton {
+  from {
+    background-position: 120% 0;
+  }
+  to {
+    background-position: -120% 0;
+  }
 }
 
 .main-banner-slide {

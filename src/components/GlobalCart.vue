@@ -47,15 +47,16 @@
           </div>
 
           <div v-else class="drawer-items">
-            <div v-for="item in quotationItems" :key="item.id" class="drawer-item">
-              <img :src="item.image" :alt="item.name" class="drawer-item-image" />
+            <div v-for="group in groupedItems" :key="group.id" class="drawer-item">
+              <img :src="group.image" :alt="group.name" class="drawer-item-image" />
               <div class="drawer-item-info">
                 <div class="drawer-item-header">
-                  <h4 class="drawer-item-name">{{ item.name }}</h4>
+                  <h4 class="drawer-item-name">{{ mainTitle(group.name) }}</h4>
                   <button
+                    v-if="group.lines.length === 1"
                     type="button"
                     class="drawer-item-remove"
-                    @click="removeFromQuotation(item.id)"
+                    @click="removeFromQuotation(group.lines[0].id, group.lines[0].characteristic)"
                     aria-label="Eliminar producto"
                   >
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -67,32 +68,55 @@
                 </div>
 
                 <div class="drawer-item-tags">
-                  <span v-if="item.characteristic" class="tag tag-size">Talla: {{ item.characteristic }}</span>
-                  <span v-if="item.categoryName" class="tag tag-category">{{ item.categoryName }}</span>
+                  <span v-if="group.categoryName" class="tag tag-category">{{ group.categoryName }}</span>
                 </div>
 
-                <div class="drawer-item-bottom">
-                  <div class="drawer-item-quantity">
-                    <button
-                      type="button"
-                      class="qty-btn"
-                      @click="updateQuantity(item.id, item.quantity - 1)"
-                      aria-label="Disminuir cantidad"
-                    >
-                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="5" y1="12" x2="19" y2="12"/></svg>
-                    </button>
-                    <span class="qty-value">{{ item.quantity }}</span>
-                    <button
-                      type="button"
-                      class="qty-btn qty-plus"
-                      @click="updateQuantity(item.id, item.quantity + 1)"
-                      aria-label="Aumentar cantidad"
-                    >
-                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-                    </button>
+                <div class="drawer-line-list">
+                  <div v-for="line in group.lines" :key="lineKey(line)" class="drawer-line">
+                    <div class="drawer-line-main">
+                      <span v-if="line.characteristic" class="tag tag-size">{{ line.characteristic }}</span>
+                      <div class="drawer-item-quantity">
+                        <button
+                          type="button"
+                          class="qty-btn"
+                          @click="updateQuantity(line.id, line.quantity - 1, line.characteristic)"
+                          aria-label="Disminuir cantidad"
+                        >
+                          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                        </button>
+                        <span class="qty-value">{{ line.quantity }}</span>
+                        <button
+                          type="button"
+                          class="qty-btn qty-plus"
+                          @click="updateQuantity(line.id, line.quantity + 1, line.characteristic)"
+                          aria-label="Aumentar cantidad"
+                        >
+                          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                        </button>
+                      </div>
+                      <span v-if="line.price" class="drawer-item-price">${{ getLineCharged(line).toLocaleString('es-CO') }}</span>
+                      <button
+                        v-if="group.lines.length > 1"
+                        type="button"
+                        class="drawer-item-remove drawer-line-remove"
+                        @click="removeFromQuotation(line.id, line.characteristic)"
+                        aria-label="Eliminar variante"
+                      >
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                          <path d="M3 6h18"/>
+                          <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/>
+                          <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>
+                        </svg>
+                      </button>
+                    </div>
                   </div>
-                  <span v-if="item.price" class="drawer-item-price">${{ (item.price * item.quantity).toLocaleString('es-CO') }}</span>
                 </div>
+                <p v-if="(detailById.get(group.id)?.percent || 0) > 0" class="drawer-item-discount">
+                  {{ discountAppliedText(group) }}
+                </p>
+                <p v-else-if="(detailById.get(group.id)?.unitsToDiscount || 0) > 0" class="drawer-item-hint">
+                  Agrega {{ detailById.get(group.id)?.unitsToDiscount }} unidad(es) más para obtener {{ group.lines[0].discountPercent }}% de descuento
+                </p>
               </div>
             </div>
           </div>
@@ -103,7 +127,11 @@
           <div class="drawer-summary">
             <div class="summary-row">
               <span class="summary-count">{{ totalItems }} {{ totalItems === 1 ? 'producto' : 'productos' }}</span>
-              <span v-if="totalPrice > 0" class="summary-total">${{ totalPrice.toLocaleString('es-CO') }}</span>
+              <span v-if="discountTotal > 0" class="summary-discount">-${{ discountTotal.toLocaleString('es-CO') }} descuento</span>
+            </div>
+            <div class="summary-row">
+              <span class="summary-count">Total</span>
+              <span v-if="finalTotal > 0" class="summary-total">${{ finalTotal.toLocaleString('es-CO') }}</span>
             </div>
           </div>
           <div class="drawer-actions">
@@ -128,12 +156,98 @@
 <script setup lang="ts">
 import { computed, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { useQuotation } from '@/composables/useQuotation'
+import {
+  useQuotation,
+  getLineChargedTotal,
+  PRODUCT_TYPE_LITERATURE,
+} from '@/composables/useQuotation'
+import { useProducts } from '@/composables/useProducts'
+import type { QuotationItem } from '@/composables/useQuotation'
 
 const route = useRoute()
 const router = useRouter()
+const { products } = useProducts()
 
-const { quotationItems, isDrawerOpen, totalItems, totalPrice, removeFromQuotation, updateQuantity, closeDrawer, clearQuotation } = useQuotation()
+const {
+  quotationItems,
+  isDrawerOpen,
+  totalItems,
+  discountTotal,
+  finalTotal,
+  discountDetails,
+  removeFromQuotation,
+  updateQuantity,
+  closeDrawer,
+  clearQuotation,
+} = useQuotation()
+
+const detailById = computed(() => {
+  const map = new Map<string, { percent: number; unitsToDiscount: number }>()
+  for (const d of discountDetails.value) {
+    map.set(d.id, { percent: d.percent, unitsToDiscount: d.unitsToDiscount })
+  }
+  return map
+})
+
+// En el carrito solo se muestran el título principal y la foto principal del
+// producto (la foto de la variante vive en cada línea, no en el bloque).
+const mainTitle = (name: string): string => (name || '').split('|')[0].trim()
+
+const mainImageFor = (productId: string): string => {
+  const product = products.value.find((p) => p.id === productId)
+  return product?.images?.[0] || ''
+}
+
+// Agrupa las líneas por producto: un solo bloque en el drawer aunque tenga
+// varias variantes (colores/tallas). Los datos del carrito siguen siendo
+// una línea por variante (el pago envía cantidad y color por línea).
+interface ItemGroup {
+  id: string
+  name: string
+  image: string
+  categoryName?: string
+  lines: QuotationItem[]
+}
+
+const groupedItems = computed<ItemGroup[]>(() => {
+  const groups: ItemGroup[] = []
+  const byId = new Map<string, ItemGroup>()
+  for (const item of quotationItems.value) {
+    let group = byId.get(item.id)
+    if (!group) {
+      group = {
+        id: item.id,
+        name: item.name,
+        image: mainImageFor(item.id) || item.image,
+        categoryName: item.categoryName,
+        lines: [],
+      }
+      byId.set(item.id, group)
+      groups.push(group)
+    }
+    group.lines.push(item)
+  }
+  return groups
+})
+
+const lineKey = (line: QuotationItem) =>
+  line.characteristic ? `${line.id}_${line.characteristic}` : line.id
+
+// Total cobrado por línea (precio con descuento aplicado)
+const getLineCharged = (item: QuotationItem) =>
+  getLineChargedTotal(item.price, item.quantity, detailById.value.get(item.id)?.percent || 0)
+
+// Mensaje del descuento con el motivo: unidades del producto (mínimo 6) o desde 1 unidad
+const groupUnits = (group: ItemGroup) => group.lines.reduce((sum, line) => sum + line.quantity, 0)
+
+const discountAppliedText = (group: ItemGroup): string => {
+  const percent = detailById.value.get(group.id)?.percent || 0
+  if (percent <= 0) return ''
+  if (group.lines[0]?.type === PRODUCT_TYPE_LITERATURE) {
+    return `-${percent}% aplicado (descuento por cantidad desde 1 unidad)`
+  }
+  return `-${percent}% aplicado (por llevar ${groupUnits(group)} unidades de este producto)`
+}
 
 const goToCheckout = () => {
   closeDrawer()
@@ -494,6 +608,62 @@ watch(
   font-family: 'Roundo', 'Nunito', sans-serif;
 }
 
+.drawer-item-discount {
+  font-size: 0.72rem;
+  color: var(--mara-terra);
+  font-weight: 700;
+  margin: 0.15rem 0 0;
+  font-family: 'Roundo', 'Nunito', sans-serif;
+}
+
+.drawer-item-hint {
+  font-size: 0.7rem;
+  color: var(--mara-green-light);
+  margin: 0.15rem 0 0;
+  font-family: 'Roundo', 'Nunito', sans-serif;
+}
+
+/* Sub-líneas por variante dentro del bloque del producto */
+.drawer-line-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin-top: 0.4rem;
+}
+
+.drawer-line {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  padding: 0.3rem 0;
+  border-top: 1px dashed var(--mara-cream-dark);
+}
+
+.drawer-line:first-child {
+  border-top: none;
+  padding-top: 0;
+}
+
+.drawer-line-main {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.drawer-line-main .drawer-item-price {
+  margin-left: auto;
+}
+
+.drawer-line-remove {
+  opacity: 0.55;
+  transition: opacity 0.15s ease;
+}
+
+.drawer-line-remove:hover {
+  opacity: 1;
+}
+
 /* Footer */
 .drawer-footer {
   padding: 1rem 1.5rem 1.5rem;
@@ -522,6 +692,13 @@ watch(
   font-size: 1.2rem;
   font-weight: 800;
   color: var(--mara-green);
+  font-family: 'Roundo', 'Nunito', sans-serif;
+}
+
+.summary-discount {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--mara-terra);
   font-family: 'Roundo', 'Nunito', sans-serif;
 }
 

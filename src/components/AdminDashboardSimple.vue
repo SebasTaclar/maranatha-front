@@ -487,6 +487,7 @@
                   <th class="col-check"><input type="checkbox" /></th>
                   <th class="col-product">Producto</th>
                   <th class="col-category">Categoría</th>
+                  <th class="col-type">Tipo de Producto</th>
                   <th class="col-price">Precio</th>
                   <th class="col-status">Estado</th>
                   <th class="col-featured">Destacado</th>
@@ -507,15 +508,15 @@
                         <span v-else class="prod-thumb-placeholder">📦</span>
                       </div>
                       <div class="prod-info">
-                        <span class="prod-name">{{ product.name }}</span>
-                        <span class="prod-desc">{{
-                          product.description || 'Sin descripción'
-                        }}</span>
+                        <span class="prod-name">{{ productTitle(product.name) }}</span>
                       </div>
                     </div>
                   </td>
                   <td class="col-category">
                     <span class="prod-category-badge">{{ getCategoryName(product.category) }}</span>
+                  </td>
+                  <td class="col-type">
+                    <span class="prod-type-badge">{{ getProductTypeLabel(getProductPromoFields(product).type) }}</span>
                   </td>
                   <td class="col-price">
                     <span class="prod-price">${{ product.price.toLocaleString() }}</span>
@@ -1177,7 +1178,7 @@
             <div>
               <h2 class="page-title">Banners</h2>
               <p class="page-subtitle">
-                Gestiona los banners promocionales que se muestran en la tienda.
+                Asigna una imagen a cada posición del carrusel del Home.
               </p>
             </div>
             <button class="btn btn-primary" @click="showBannerForm = true">
@@ -1282,13 +1283,12 @@
 
           <!-- Table -->
           <div v-else class="cat-table-container">
-            <table class="cat-table">
+            <table class="cat-table banners-table">
               <thead>
                 <tr>
                   <th class="col-img">Imagen</th>
                   <th class="col-name">Nombre</th>
                   <th class="col-order">Orden</th>
-                  <th class="col-link">Enlace</th>
                   <th class="col-status">Estado</th>
                   <th class="col-actions">Acciones</th>
                 </tr>
@@ -1302,21 +1302,10 @@
                     </div>
                   </td>
                   <td class="col-name">
-                    <span class="cat-name-text">{{ banner.name }}</span>
+                    <span class="cat-name-text">{{ getBannerPositionLabel(banner.name) }}</span>
+                    <div class="cat-desc-text">Orden {{ getBannerPositionIndex(banner.name) }}</div>
                   </td>
-                  <td class="col-order">{{ banner.sortOrder }}</td>
-                  <td class="col-link">
-                    <a
-                      v-if="banner.content?.link"
-                      :href="banner.content.link"
-                      target="_blank"
-                      rel="noopener"
-                      class="banner-link"
-                    >
-                      {{ banner.content.link }}
-                    </a>
-                    <span v-else class="cat-desc-text">Sin enlace</span>
-                  </td>
+                  <td class="col-order">{{ getBannerPositionIndex(banner.name) }}</td>
                   <td class="col-status">
                     <button
                       class="banner-status-toggle"
@@ -1381,6 +1370,185 @@
             <h3>No se encontraron resultados</h3>
             <p>No hay banners que coincidan con "{{ searchBanners }}"</p>
             <button class="btn btn-secondary" @click="searchBanners = ''">Limpiar búsqueda</button>
+          </div>
+        </div>
+
+        <!-- ========== EVENTS ========== -->
+        <div v-if="currentSection === 'events'">
+          <!-- Header -->
+          <div class="section-top">
+            <div>
+              <h2 class="page-title">Eventos</h2>
+              <p class="page-subtitle">
+                Gestiona los eventos de evangelización que se muestran en el calendario público.
+              </p>
+            </div>
+            <button class="btn btn-primary" @click="openEventForm">
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.5"
+              >
+                <line x1="12" y1="5" x2="12" y2="19" />
+                <line x1="5" y1="12" x2="19" y2="12" />
+              </svg>
+              Nuevo evento
+            </button>
+          </div>
+
+          <!-- Toolbar -->
+          <div class="cat-toolbar">
+            <div class="cat-toolbar-left">
+              <select class="cat-filter-select" v-model="eventsStatusFilter">
+                <option value="">Todos los estados</option>
+                <option value="active">Activos</option>
+                <option value="inactive">Inactivos</option>
+              </select>
+            </div>
+            <div class="cat-toolbar-right">
+              <div class="cat-search">
+                <svg
+                  class="cat-search-icon"
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                >
+                  <circle cx="11" cy="11" r="8" />
+                  <path d="m21 21-4.35-4.35" />
+                </svg>
+                <input
+                  type="search"
+                  v-model="searchEvents"
+                  placeholder="Buscar evento..."
+                  class="cat-search-input"
+                />
+              </div>
+            </div>
+          </div>
+
+          <p v-if="eventsError" class="cat-no-sub" style="margin-bottom: 8px">
+            {{ eventsError }}
+          </p>
+
+          <!-- Table -->
+          <div class="cat-table-container">
+            <table class="cat-table events-table">
+              <thead>
+                <tr>
+                  <th class="col-name">Fecha y hora</th>
+                  <th class="col-desc">Título</th>
+                  <th class="col-desc">Punto de encuentro</th>
+                  <th class="col-status">Voluntarios <br/>con urgencia</th>
+                  <th class="col-status">Estado</th>
+                  <th class="col-actions">Acciones</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-if="eventsLoading">
+                  <td colspan="6" style="text-align: center; padding: 24px">
+                    <span class="animate-pulse">Cargando eventos...</span>
+                  </td>
+                </tr>
+                <tr v-for="event in filteredEvents" v-else :key="event.id">
+                  <td class="col-name">
+                    <span class="cat-name-text">{{ formatEventDate(new Date(event.eventDate)) }}</span>
+                    <div class="cat-no-sub">
+                      {{ formatEventTimeRange(new Date(event.eventDate), getEventTimes(event)) }}
+                    </div>
+                  </td>
+                  <td class="col-desc">
+                    <span class="cat-name-text">{{ event.title }}</span>
+                    <div v-if="event.detail" class="cat-no-sub">{{ event.detail }}</div>
+                  </td>
+                  <td class="col-desc">
+                    <span>{{ event.meetingPoint }}</span>
+                    <div v-if="event.meetingTime" class="cat-no-sub">
+                      Encuentro: {{ event.meetingTime }}
+                    </div>
+                  </td>
+                  <td class="col-status">
+                    <span v-if="event.urgent" class="prod-status-badge" style="color: #b17c34"
+                      >Urgente</span
+                    >
+                    <span v-else class="cat-no-sub">—</span>
+                  </td>
+                  <td class="col-status">
+                    <span
+                      class="prod-status-badge"
+                      :style="event.isActive ? 'color: #00633d' : 'color: #999'"
+                      >{{ event.isActive ? 'Activo' : 'Inactivo' }}</span
+                    >
+                  </td>
+                  <td class="col-actions">
+                    <div class="cat-actions">
+                      <button
+                        class="cat-action-btn"
+                        @click="toggleEventActive(event)"
+                        :title="event.isActive ? 'Desactivar' : 'Activar'"
+                      >
+                        <svg
+                          width="15"
+                          height="15"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                        >
+                          <path d="M18.36 6.64a9 9 0 1 1-12.73 0" />
+                          <line x1="12" y1="2" x2="12" y2="12" />
+                        </svg>
+                      </button>
+                      <button class="cat-action-btn" @click="editEvent(event)" title="Editar">
+                        <svg
+                          width="15"
+                          height="15"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                        >
+                          <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+                          <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
+                        </svg>
+                      </button>
+                      <button
+                        class="cat-action-btn danger"
+                        @click="handleDeleteEvent(event.id)"
+                        title="Eliminar"
+                      >
+                        <svg
+                          width="15"
+                          height="15"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                        >
+                          <polyline points="3 6 5 6 21 6" />
+                          <path
+                            d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"
+                          />
+                        </svg>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Empty states -->
+          <div v-if="filteredEvents.length === 0 && !eventsLoading" class="empty-state">
+            <div class="empty-icon">📅</div>
+            <h3>No hay eventos</h3>
+            <p>Crea eventos para mostrarlos en el calendario público</p>
+            <button class="btn btn-primary" @click="openEventForm">Crear Primer Evento</button>
           </div>
         </div>
 
@@ -1773,7 +1941,7 @@
 
     <!-- ========== MODALS ========== -->
     <!-- Modal de Producto -->
-    <div v-if="showProductForm" class="modal-overlay" @click="closeProductForm">
+    <div v-if="showProductForm" class="modal-overlay">
       <div class="modal" @click.stop>
         <div class="modal-header">
           <h3>{{ editingProduct ? 'Editar Producto' : 'Nuevo Producto' }}</h3>
@@ -1805,9 +1973,15 @@
               <textarea
                 v-model="productForm.description"
                 class="form-input"
-                rows="3"
-                placeholder="Describe las características principales del producto"
+                rows="6"
+                placeholder="Ej: Manilla artesanal con dijes.**Destacado en negrita**&#10;*Texto en cursiva*&#10;Para insertar una imagen pega su URL en su propia l��nea o usa ![alt](https://...)"
               ></textarea>
+              <p class="form-hint">
+                Formato disponible: <strong>**negrita**</strong>, <em>*cursiva*</em>, imagen pegando la
+                URL (terminada en .jpg/.png/.webp o de Cloudinary) en su propia línea, o
+                ![texto](https://url). Botón: [Texto del botón](https://enlace). Los saltos de
+                línea se conservan.
+              </p>
             </div>
             <div class="form-row">
               <div class="form-group">
@@ -1837,10 +2011,6 @@
                 />
               </div>
             </div>
-            <p v-if="discountPercent > 0" class="form-help" style="margin-top: -8px">
-              Precio final: <strong>${{ formatPriceInput(productFinalPrice) }}</strong>
-              (Descuento: {{ discountPercent }}%)
-            </p>
             <div class="form-row">
               <div class="form-group">
                 <label>Categoría *</label>
@@ -1889,6 +2059,17 @@
                 </label>
               </div>
             </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label>Tipo de Producto</label>
+                <select v-model="productType" class="form-input">
+                  <option value="">Ninguno</option>
+                  <option value="Merchandising">Merchandising</option>
+                  <option value="Literatura">Literatura</option>
+                </select>
+                <p class="form-help">Merchandising o Literatura (se usa para descuentos)</p>
+              </div>
+            </div>
             <div class="form-group">
               <label class="checkbox-label">
                 <input type="checkbox" v-model="productForm.isShowcase" />
@@ -1931,12 +2112,107 @@
                   <button
                     type="button"
                     class="selected-tag-remove"
-                    @click="productForm.colors.splice(idx, 1)"
+                    @click="removeColorAt(idx)"
                   >
-                    ✕
+                    ×
                   </button>
                 </span>
               </div>
+            </div>
+            <div v-if="designsEligible" class="form-group">
+              <label>Diseños disponibles (URLs de imágenes)</label>
+              <div class="image-urls">
+                <div v-for="(url, idx) in productDesignImages" :key="idx" class="image-url-row">
+                  <input
+                    :value="url"
+                    @input="(e) => updateDesignImageUrl(idx, (e.target as HTMLInputElement).value)"
+                    type="text"
+                    class="form-input"
+                    :placeholder="'URL diseño ' + (idx + 1)"
+                  />
+                  <button
+                    type="button"
+                    class="image-remove-btn"
+                    @click="removeDesignImageUrl(idx)"
+                    title="Eliminar"
+                  >
+                    ×
+                  </button>
+                </div>
+                <button type="button" class="image-add-btn" @click="addDesignImageUrl">
+                  <svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.5"
+                  >
+                    <line x1="12" y1="5" x2="12" y2="19" />
+                    <line x1="5" x2="19" y1="12" y2="12" />
+                  </svg>
+                  Agregar diseño
+                </button>
+              </div>
+
+              <div
+                v-if="productDesignImages.some((img) => img && img.trim())"
+                class="images-preview-grid"
+                style="margin-top: 12px"
+              >
+                <div
+                  v-for="(img, idx) in productDesignImages"
+                  :key="idx"
+                  v-show="img && img.trim()"
+                  class="image-preview-item"
+                >
+                  <img :src="img" alt="Vista previa diseño" />
+                  <span class="image-index">Diseño {{ idx + 1 }}</span>
+                  <div class="image-preview-arrows">
+                    <button
+                      v-if="idx > 0"
+                      type="button"
+                      class="preview-arrow-btn"
+                      @click="moveDesignImageUrl(idx, -1)"
+                      title="Mover izquierda"
+                    >
+                      <svg
+                        width="10"
+                        height="10"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="3"
+                      >
+                        <polyline points="15 18 9 12 15 6" />
+                      </svg>
+                    </button>
+                    <button
+                      v-if="idx < productDesignImages.length - 1"
+                      type="button"
+                      class="preview-arrow-btn"
+                      @click="moveDesignImageUrl(idx, 1)"
+                      title="Mover derecha"
+                    >
+                      <svg
+                        width="10"
+                        height="10"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="3"
+                      >
+                        <polyline points="9 18 15 12 9 6" />
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <p class="form-help">
+                Estas imágenes se muestran al cliente como diseños seleccionables en la vista del
+                producto (solo Merchandising).
+              </p>
             </div>
             <div class="form-group">
               <label>Imágenes del Producto (URL) *</label>
@@ -1949,6 +2225,16 @@
                     class="form-input"
                     :placeholder="'URL imagen ' + (idx + 1)"
                   />
+                  <select
+                    v-if="variantBindingOptions.length > 0"
+                    class="form-input image-link-select"
+                    :value="variantBoundToUrl(img)"
+                    title="Vincular esta imagen a un color"
+                    @change="(e) => bindVariantToImage(idx, (e.target as HTMLSelectElement).value)"
+                  >
+                    <option value="">Vincular a un color…</option>
+                    <option v-for="v in variantBindingOptions" :key="v" :value="v">{{ v }}</option>
+                  </select>
                   <button
                     v-if="productForm.images.length > 1"
                     type="button"
@@ -1963,18 +2249,21 @@
                     class="image-main-btn"
                     :class="{ active: idx === mainImageIndex }"
                     @click="setMainImage(idx)"
-                    title="Marcar como principal"
+                    :title="idx === mainImageIndex ? 'Imagen principal' : 'Marcar como principal'"
+                    :aria-pressed="idx === mainImageIndex"
                   >
                     <svg
-                      width="14"
-                      height="14"
+                      width="16"
+                      height="16"
                       viewBox="0 0 24 24"
-                      :fill="idx === mainImageIndex ? '#D7AA67' : 'none'"
-                      :stroke="idx === mainImageIndex ? '#D7AA67' : '#9CA3AF'"
+                      :fill="idx === mainImageIndex ? '#ffffff' : 'none'"
+                      :stroke="idx === mainImageIndex ? '#ffffff' : '#9CA3AF'"
                       stroke-width="2"
+                      stroke-linejoin="round"
                     >
-                      <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
-                      <circle cx="12" cy="10" r="3" />
+                      <path
+                        d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"
+                      />
                     </svg>
                   </button>
                 </div>
@@ -2221,6 +2510,92 @@
       </div>
     </div>
 
+    <!-- Event Form Modal -->
+    <div v-if="showEventForm" class="modal-overlay" @click="closeEventForm">
+      <div class="modal" @click.stop>
+        <div class="modal-header">
+          <h3>{{ editingEvent ? 'Editar Evento' : 'Nuevo Evento' }}</h3>
+          <button class="modal-close" @click="closeEventForm">×</button>
+        </div>
+        <div class="modal-body">
+          <form @submit.prevent="saveEvent">
+            <div class="form-group">
+              <label>Título del evento</label>
+              <input
+                v-model="eventForm.title"
+                type="text"
+                class="form-input"
+                placeholder="Ej: Evangelización en el centro de Bogotá"
+                required
+              />
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label>Fecha del evento</label>
+                <input v-model="eventForm.eventDate" type="date" class="form-input" required />
+              </div>
+              <div class="form-group">
+                <label>Hora de inicio</label>
+                <input v-model="eventForm.startTime" type="time" class="form-input" required />
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label>Hora de finalización (opcional)</label>
+                <input v-model="eventForm.endTime" type="time" class="form-input" />
+              </div>
+              <div class="form-group">
+                <label>Hora de encuentro</label>
+                <input
+                  v-model="eventForm.meetingTime"
+                  type="text"
+                  class="form-input"
+                  placeholder="Ej: 1:30 pm"
+                />
+              </div>
+            </div>
+            <div class="form-group">
+              <label>Punto de encuentro</label>
+              <input
+                v-model="eventForm.meetingPoint"
+                type="text"
+                class="form-input"
+                placeholder="Ej: Edificio Murillo Toro, por la Séptima"
+                required
+              />
+            </div>
+            <div class="form-group">
+              <label>Detalle</label>
+              <textarea
+                v-model="eventForm.detail"
+                class="form-input"
+                rows="3"
+                placeholder="Ej: Todos los sábados"
+              ></textarea>
+            </div>
+            <div class="form-group">
+              <label class="checkbox-label">
+                <input v-model="eventForm.urgent" type="checkbox" />
+                <span>Voluntarios con urgencia</span>
+              </label>
+              <label class="checkbox-label">
+                <input v-model="eventForm.isActive" type="checkbox" />
+                <span>Evento activo (visible en el calendario público)</span>
+              </label>
+            </div>
+            <div class="form-actions">
+              <button type="button" class="btn btn-secondary" @click="closeEventForm">
+                Cancelar
+              </button>
+              <button type="submit" class="btn btn-primary" :disabled="savingEvent">
+                {{ savingEvent ? 'Guardando...' : editingEvent ? 'Actualizar' : 'Crear' }}
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
     <!-- Brand Form Modal -->
     <div v-if="showBrandForm" class="modal-overlay" @click="closeBrandForm">
       <div class="modal" @click.stop>
@@ -2306,8 +2681,16 @@
         <div class="modal-body">
           <form @submit.prevent="saveBanner">
             <div class="form-group">
-              <label>Nombre del Banner</label>
-              <input v-model="bannerForm.name" type="text" class="form-input" required />
+              <label>Posición del banner</label>
+              <select v-model="bannerForm.name" class="form-input" required>
+                <option value="" disabled>Selecciona una posición...</option>
+                <option v-for="position in BANNER_POSITIONS" :key="position.id" :value="position.id">
+                  {{ position.label }}
+                </option>
+              </select>
+              <p v-if="bannerForm.name" class="form-help">
+                {{ bannerFormPositionDescription }}
+              </p>
             </div>
             <div class="form-group">
               <label>Imagen del Banner (URL)</label>
@@ -2324,32 +2707,22 @@
               >
                 <div class="image-preview-item">
                   <img :src="bannerForm.imageUrl" alt="Preview banner" />
+                  <button
+                    type="button"
+                    class="image-remove-btn"
+                    title="Quitar imagen"
+                    style="position: absolute; top: 6px; right: 6px; z-index: 2"
+                    @click="bannerForm.imageUrl = ''"
+                  >
+                    ×
+                  </button>
                 </div>
               </div>
             </div>
             <div class="form-group">
-              <label>Enlace (opcional)</label>
-              <input
-                v-model="bannerForm.link"
-                type="text"
-                class="form-input"
-                placeholder="/productos o https://ejemplo.com"
-              />
-            </div>
-            <div class="form-group">
-              <label>Orden de visualización</label>
-              <input
-                v-model.number="bannerForm.sortOrder"
-                type="number"
-                class="form-input"
-                min="0"
-                placeholder="0"
-              />
-            </div>
-            <div class="form-group">
               <label class="banner-active-label">
                 <input v-model="bannerForm.isActive" type="checkbox" />
-                <span>Banner activo (visible en la tienda)</span>
+                <span>Banner activo (visible en el carrusel del Home)</span>
               </label>
             </div>
             <div class="form-actions">
@@ -2548,11 +2921,25 @@ import { useRouter } from 'vue-router'
 import { useProducts } from '@/composables/useProducts'
 import { useBrands } from '@/composables/useBrands'
 import { useBanners } from '@/composables/useBanners'
+import { useEvents, getEventTimes, formatEventTimeRange } from '@/composables/useEvents'
 import type { Product } from '@/types/ProductType'
 import type { Category, CreateCategoryRequest } from '@/types/CategoryType'
+import type { Event as EventItem } from '@/types/EventType'
 import type { Brand, CreateBrandRequest } from '@/types/BrandType'
 import type { Banner, BannerContent, CreateBannerRequest } from '@/types/BannerType'
+import {
+  BANNER_POSITIONS,
+  getBannerPositionLabel,
+  getBannerPositionIndex,
+} from '@/config/bannerPositions'
 import { paymentService } from '@/services/api/paymentService'
+import {
+  normalizeDiscountPercent,
+  getProductPromoFields,
+  normalizeProductType,
+  getProductTypeLabel,
+  isDesignsEligible,
+} from '@/composables/useQuotation'
 import type { Purchase, ProductPaymentItem } from '@/services/api/paymentService'
 import { authService } from '@/services/api/authService'
 
@@ -2614,6 +3001,11 @@ const navItems = [
     id: 'categories',
     label: 'Categorías',
     icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>',
+  },
+  {
+    id: 'events',
+    label: 'Eventos',
+    icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>',
   },
   {
     id: 'sales',
@@ -2738,6 +3130,160 @@ const {
 } = useProducts()
 const products = backendProducts
 
+const {
+  events: backendEvents,
+  loading: eventsLoading,
+  error: eventsError,
+  loadEvents,
+  createEvent,
+  updateEvent,
+  deleteEvent,
+} = useEvents()
+const events = backendEvents
+
+const showEventForm = ref(false)
+const editingEvent = ref<EventItem | null>(null)
+const savingEvent = ref(false)
+const searchEvents = ref('')
+const eventsStatusFilter = ref('')
+const eventForm = ref({
+  title: '',
+  eventDate: '',
+  startTime: '',
+  endTime: '',
+  meetingTime: '',
+  meetingPoint: '',
+  detail: '',
+  urgent: false,
+  isActive: true,
+})
+
+const emptyEventForm = () => ({
+  title: '',
+  eventDate: '',
+  startTime: '',
+  endTime: '',
+  meetingTime: '',
+  meetingPoint: '',
+  detail: '',
+  urgent: false,
+  isActive: true,
+})
+
+const toDateInput = (date: Date): string => {
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
+}
+
+const formatEventDate = (date: Date): string => {
+  return date.toLocaleDateString('es-CO', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  })
+}
+
+const filteredEvents = computed(() => {
+  let list = [...events.value]
+  const query = searchEvents.value.trim().toLowerCase()
+  if (query) {
+    list = list.filter((e) => e.title.toLowerCase().includes(query))
+  }
+  if (eventsStatusFilter.value === 'active') {
+    list = list.filter((e) => e.isActive)
+  } else if (eventsStatusFilter.value === 'inactive') {
+    list = list.filter((e) => !e.isActive)
+  }
+  return list.sort(
+    (a, b) => new Date(b.eventDate).getTime() - new Date(a.eventDate).getTime(),
+  )
+})
+
+const openEventForm = () => {
+  editingEvent.value = null
+  eventForm.value = emptyEventForm()
+  showEventForm.value = true
+}
+
+const editEvent = (event: EventItem) => {
+  editingEvent.value = event
+  const times = getEventTimes(event)
+  eventForm.value = {
+    title: event.title,
+    eventDate: toDateInput(new Date(event.eventDate)),
+    startTime: times.startTime || '',
+    endTime: times.endTime || '',
+    meetingTime: event.meetingTime || '',
+    meetingPoint: event.meetingPoint,
+    detail: event.detail || '',
+    urgent: event.urgent,
+    isActive: event.isActive,
+  }
+  showEventForm.value = true
+}
+
+const closeEventForm = () => {
+  showEventForm.value = false
+  editingEvent.value = null
+  eventForm.value = emptyEventForm()
+}
+
+const saveEvent = async () => {
+  if (!eventForm.value.eventDate || !eventForm.value.startTime) return
+  savingEvent.value = true
+  try {
+    const startTime = eventForm.value.startTime
+    const endTime = eventForm.value.endTime || undefined
+    const payload = {
+      title: eventForm.value.title.trim(),
+      eventDate: new Date(`${eventForm.value.eventDate}T${startTime}`).toISOString(),
+      meetingTime: eventForm.value.meetingTime.trim() || undefined,
+      meetingPoint: eventForm.value.meetingPoint.trim(),
+      detail: eventForm.value.detail.trim() || undefined,
+      urgent: eventForm.value.urgent,
+      isActive: eventForm.value.isActive,
+      extraData: {
+        startTime,
+        ...(endTime ? { endTime } : {}),
+      },
+    }
+    if (editingEvent.value) {
+      if (
+        !(await showConfirm(
+          'Actualizar evento',
+          `¿Actualizar evento "${editingEvent.value.title}"?`,
+        ))
+      ) {
+        return
+      }
+      await updateEvent(editingEvent.value.id, payload)
+    } else {
+      await createEvent(payload)
+    }
+    closeEventForm()
+  } finally {
+    savingEvent.value = false
+  }
+}
+
+const handleDeleteEvent = async (id: string) => {
+  const event = events.value.find((e) => e.id === id)
+  const msg = event
+    ? `¿Estás seguro de eliminar el evento "${event.title}"?`
+    : '¿Estás seguro de eliminar este evento?'
+  if (await showConfirm('Eliminar evento', msg)) await deleteEvent(id)
+}
+
+const toggleEventActive = async (event: EventItem) => {
+  const action = event.isActive ? 'desactivar' : 'activar'
+  if (
+    !(await showConfirm('Actualizar evento', `¿Deseas ${action} el evento "${event.title}"?`))
+  ) {
+    return
+  }
+  await updateEvent(event.id, { isActive: !event.isActive })
+}
+
 const categoryDropdownOpen = ref(false)
 const categoryDropdownRef = ref<HTMLElement | null>(null)
 
@@ -2776,6 +3322,7 @@ onMounted(async () => {
   await loadPurchases()
   await loadBrandsData()
   await loadBannersData()
+  await loadEvents({ all: true })
   document.addEventListener('click', onCategoryDropdownDocumentClick)
 })
 
@@ -2892,9 +3439,15 @@ const getPreviewUrl = (url: string) => url || ''
 
 const variantOptions = ['Morado', 'Azul', 'Verde', 'Gris', 'Colombia']
 const newVariant = ref('')
+// Diseños del producto: URLs de imágenes independientes de los colores
+// (designImages), y vínculo color → URL de imagen (variantImages en extraData)
+const productDesignImages = ref<string[]>([])
+const productVariantImages = ref<Record<string, string>>({})
+const VALID_HTTP_URL = /^https?:\/\/\S+$/i
 const discountPercent = ref(0)
 const productSubcategory = ref('')
 const productAplicaIva = ref(false)
+const productType = ref('')
 
 // El extraData del producto guarda subcategoría e IVA (puede venir como objeto o string JSON)
 const getProductExtraData = (product: Product | null): Record<string, unknown> => {
@@ -2936,6 +3489,76 @@ const addCustomVariant = () => {
   if (!value) return
   if (!isMaterialSelected(value)) productForm.value.colors.push(value)
   newVariant.value = ''
+}
+
+// ===== Diseños del producto (URLs de imágenes independientes) =====
+// Elegibilidad de diseños evaluada sobre el estado actual del formulario:
+// solo Merchandising (o aplicaIva sin tipo) y nunca en categorías Manillas
+const designsEligible = computed(() =>
+  isDesignsEligible(
+    {
+      extraData: {
+        type: productType.value,
+        aplicaIva: productAplicaIva.value,
+        subcategory: productSubcategory.value,
+      },
+    },
+    getCategoryName(productForm.value.category),
+  ),
+)
+
+// El select de vínculo de imagen lista SOLO colores: los diseños son imágenes
+// independientes (designImages) y no participan del mapa variantImages
+const variantBindingOptions = computed(() => [...productForm.value.colors])
+
+const addDesignImageUrl = () => {
+  productDesignImages.value.push('')
+}
+
+const removeDesignImageUrl = (index: number) => {
+  productDesignImages.value.splice(index, 1)
+}
+
+// Reordena los diseños (define el "Diseño N" que ve el cliente)
+const moveDesignImageUrl = (index: number, direction: -1 | 1) => {
+  const designs = productDesignImages.value
+  const newIndex = index + direction
+  if (newIndex < 0 || newIndex >= designs.length) return
+  const temp = designs[index]
+  designs[index] = designs[newIndex]
+  designs[newIndex] = temp
+}
+
+const updateDesignImageUrl = (index: number, value: string) => {
+  productDesignImages.value[index] = value
+}
+
+// Al quitar un color se limpia su vínculo de imagen (clave huérfana)
+const removeColorAt = (idx: number) => {
+  const [removed] = productForm.value.colors.splice(idx, 1)
+  if (removed) delete productVariantImages.value[removed]
+}
+
+// Variante (color o diseño) vinculada a una URL de imagen, o ''
+const variantBoundToUrl = (url: string): string => {
+  const clean = (url || '').trim()
+  if (!clean) return ''
+  const found = Object.entries(productVariantImages.value).find(([, value]) => value === clean)
+  return found?.[0] ?? ''
+}
+
+// Vincula/desvincula una variante a la URL de la fila indicada
+const bindVariantToImage = (index: number, variant: string) => {
+  const url = (productForm.value.images[index] || '').trim()
+  // Libera a la variante que apuntaba a esta URL (si ya no es la misma)
+  for (const [key, value] of Object.entries(productVariantImages.value)) {
+    if (value === url && key !== variant) delete productVariantImages.value[key]
+  }
+  if (!variant || !url) {
+    delete productVariantImages.value[variant]
+    return
+  }
+  productVariantImages.value[variant] = url
 }
 
 // Si cambia la categoría del producto y la subcategoría elegida ya no existe, se limpia
@@ -3246,6 +3869,9 @@ const formatDateTime = (date: Date) =>
 const getProductsInCategory = (categoryId: string) =>
   products.value.filter((p) => String(p.category) === String(categoryId)).length
 
+// El nombre puede traer "Título | Subtítulo"; en la tabla se muestra solo el título
+const productTitle = (name: string): string => (name || '').split('|')[0].trim()
+
 const totalProductsInCategories = computed(() =>
   categories.value.reduce((acc, c) => acc + getProductsInCategory(c.id), 0),
 )
@@ -3270,11 +3896,32 @@ const editProduct = (product: Product) => {
     colors: product.colors ? [...product.colors] : [],
     isShowcase: product.isShowcase || false,
   }
+  // Diseños (URLs de imágenes) y vínculos color → imagen desde extraData
+  productDesignImages.value = Array.isArray(extra.designImages)
+    ? extra.designImages.map((u) => String(u).trim()).filter(Boolean)
+    : []
+  const linkedImages: Record<string, string> = {}
+  if (extra.variantImages && typeof extra.variantImages === 'object') {
+    for (const [key, value] of Object.entries(extra.variantImages as Record<string, unknown>)) {
+      const cleanKey = key.trim()
+      const url = typeof value === 'string' ? value.trim() : ''
+      if (cleanKey && url && VALID_HTTP_URL.test(url)) linkedImages[cleanKey] = url
+    }
+  }
+  productVariantImages.value = linkedImages
   discountPercent.value = hasDiscount
-    ? Math.round(((product.originalPrice! - product.price) / product.originalPrice!) * 100)
-    : 0
+    ? // Producto legacy (descuento "horneado" en price/originalPrice): se reconstruye
+      // el % para que al re-guardar migre al nuevo esquema (price = base, % en extraData)
+      Math.min(
+        Math.round(((product.originalPrice! - product.price) / product.originalPrice!) * 100),
+        90,
+      )
+    : normalizeDiscountPercent(extra.discountPercent)
   productSubcategory.value = typeof extra.subcategory === 'string' ? extra.subcategory : ''
   productAplicaIva.value = Boolean(extra.aplicaIva)
+  // Normaliza el valor legacy 'Merchandise' para que el select muestre bien
+  // y al re-guardar migre al valor canónico 'Merchandising'
+  productType.value = normalizeProductType(typeof extra.type === 'string' ? extra.type : '')
   mainImageIndex.value = 0
   showProductForm.value = true
 }
@@ -3317,7 +3964,19 @@ const isFormValid = computed(() => {
 })
 
 const updateImageUrl = (index: number, value: string) => {
+  const old = (productForm.value.images[index] || '').trim()
   productForm.value.images[index] = value
+  const newValue = value.trim()
+  if (old === newValue) return
+  // Re-sincroniza los vínculos que apuntaban a la URL editada de esta fila
+  for (const [key, linked] of Object.entries(productVariantImages.value)) {
+    if (linked !== old) continue
+    if (newValue && VALID_HTTP_URL.test(newValue)) {
+      productVariantImages.value[key] = newValue
+    } else {
+      delete productVariantImages.value[key]
+    }
+  }
 }
 const mainImageIndex = ref(0)
 const setMainImage = (idx: number) => {
@@ -3331,9 +3990,16 @@ const addImageUrl = () => {
   productForm.value.images.push('')
 }
 const removeImageUrl = (index: number) => {
+  const removed = (productForm.value.images[index] || '').trim()
   productForm.value.images.splice(index, 1)
   if (mainImageIndex.value >= productForm.value.images.length) {
     mainImageIndex.value = Math.max(0, productForm.value.images.length - 1)
+  }
+  // Limpia los vínculos que apuntaban a la URL eliminada
+  if (removed) {
+    for (const [key, linked] of Object.entries(productVariantImages.value)) {
+      if (linked === removed) delete productVariantImages.value[key]
+    }
   }
 }
 const moveImageUrl = (index: number, direction: -1 | 1) => {
@@ -3379,20 +4045,38 @@ const handlePriceInput = (event: Event, field: 'price' | 'originalPrice') => {
 const savingProduct = ref(false)
 
 const saveProduct = async () => {
-  const base = productForm.value.price
-  const d = Math.min(Math.max(Math.round(discountPercent.value), 0), 90)
-  const finalPrice = d > 0 ? Math.round(base * (1 - d / 100)) : base
+  // El % definido aquí NO se hornea en el precio: se guarda en extraData.discountPercent
+  // y se aplica en el carrito según el tipo (Literatura desde 1 u., Merchandising desde 6 u.)
+  const d = normalizeDiscountPercent(discountPercent.value)
   const previousExtra = getProductExtraData(editingProduct.value)
+  // Diseños (URLs válidas) y vínculos color → imagen: solo entradas con URL válida
+  const designImages = productDesignImages.value
+    .map((u) => u.trim())
+    .filter((u) => u && VALID_HTTP_URL.test(u))
+  const variantImages: Record<string, string> = {}
+  for (const [key, value] of Object.entries(productVariantImages.value)) {
+    const cleanKey = key.trim()
+    if (cleanKey && value.trim() && VALID_HTTP_URL.test(value.trim())) {
+      variantImages[cleanKey] = value.trim()
+    }
+  }
   const payload = {
     ...productForm.value,
-    price: finalPrice,
-    originalPrice: d > 0 ? base : 0,
+    price: productForm.value.price,
+    originalPrice: 0,
     sku: productForm.value.sku.trim().toUpperCase() || undefined,
     images: productForm.value.images.map((i) => i.trim()).filter(Boolean),
     extraData: {
       ...previousExtra,
       subcategory: productSubcategory.value.trim(),
       aplicaIva: productAplicaIva.value,
+      type: productType.value,
+      discountPercent: d,
+      // Se envían siempre para sobrescribir restos legacy al quitar todos.
+      // Regla de negocio: los diseños solo aplican a Merchandising no-Manilla;
+      // si el producto no es elegible se purgan (Literatura/Manillas nunca los guardan)
+      designImages: designsEligible.value ? designImages : [],
+      variantImages,
     },
   }
   if (editingProduct.value) {
@@ -3469,9 +4153,12 @@ const closeProductForm = () => {
     isShowcase: false,
   }
   newVariant.value = ''
+  productDesignImages.value = []
+  productVariantImages.value = {}
   discountPercent.value = 0
   productSubcategory.value = ''
   productAplicaIva.value = false
+  productType.value = ''
 }
 
 const closeCategoryForm = () => {
@@ -3587,8 +4274,16 @@ const filteredBanners = computed(() => {
   if (!searchBanners.value.trim()) return banners.value
   const q = searchBanners.value.toLowerCase().trim()
   return banners.value.filter(
-    (b) => b.name.toLowerCase().includes(q) || b.content?.link?.toLowerCase().includes(q),
+    (b) =>
+      getBannerPositionLabel(b.name).toLowerCase().includes(q) ||
+      b.name.toLowerCase().includes(q) ||
+      b.content?.link?.toLowerCase().includes(q),
   )
+})
+
+const bannerFormPositionDescription = computed(() => {
+  const position = BANNER_POSITIONS.find((p) => p.id === bannerForm.value.name)
+  return position?.description || ''
 })
 
 const activeBannersCount = computed(
@@ -3613,10 +4308,37 @@ const handleDeleteBanner = async (id: string) => {
 }
 
 const handleToggleBanner = async (id: string) => {
+  const banner = banners.value.find((b) => b.id === id)
+  if (!banner) return
+
+  if (banner.isActive) {
+    await toggleBannerActive(id)
+    return
+  }
+
+  const conflicts = banners.value.filter(
+    (b) => b.name === banner.name && b.isActive && b.id !== id,
+  )
+  if (conflicts.length === 0) {
+    await toggleBannerActive(id)
+    return
+  }
+
+  const ok = await showConfirm(
+    'Posición ocupada',
+    `La posición "${getBannerPositionLabel(banner.name)}" ya tiene un banner activo. ¿Desactivarlo y activar este?`,
+  )
+  if (!ok) return
+
+  for (const conflict of conflicts) {
+    await updateBanner(conflict.id, { isActive: false })
+  }
   await toggleBannerActive(id)
 }
 
 const saveBanner = async () => {
+  const positionId = bannerForm.value.name
+  if (!positionId) return
   const content: BannerContent | undefined = bannerForm.value.imageUrl.trim()
     ? {
         url: bannerForm.value.imageUrl.trim(),
@@ -3624,19 +4346,42 @@ const saveBanner = async () => {
       }
     : undefined
   const payload: CreateBannerRequest = {
-    name: bannerForm.value.name,
+    name: positionId,
     content,
     isActive: bannerForm.value.isActive,
-    sortOrder: Number(bannerForm.value.sortOrder) || 0,
+    sortOrder: getBannerPositionIndex(positionId),
   }
+
+  // Snapshot ANTES de guardar: banners activos previos en esta posición
+  // (excluyendo el que se está editando)
+  const editingId = editingBanner.value?.id ?? null
+  const previousActive = payload.isActive
+    ? banners.value.find(
+        (b) => b.name === positionId && b.isActive && b.id !== editingId,
+      )
+    : undefined
+
   if (editingBanner.value) {
     if (
-      !(await showConfirm('Actualizar banner', `¿Actualizar banner "${editingBanner.value.name}"?`))
+      !(
+        await showConfirm(
+          'Actualizar banner',
+          `¿Actualizar banner de la posición "${getBannerPositionLabel(positionId)}"?`,
+        )
+      )
     )
       return
     await updateBanner(editingBanner.value.id, payload)
   } else {
     await createBanner(payload)
+  }
+
+  if (previousActive) {
+    const ok = await showConfirm(
+      'Posición ocupada',
+      `La posición "${getBannerPositionLabel(positionId)}" ya tenía un banner activo. ¿Desactivarlo?`,
+    )
+    if (ok) await updateBanner(previousActive.id, { isActive: false })
   }
   closeBannerForm()
 }
@@ -4896,6 +5641,9 @@ const openWhatsApp = (quote: { phone: string; name: string }) => {
 .products-table .col-category {
   min-width: 140px;
 }
+.products-table .col-type {
+  min-width: 130px;
+}
 .products-table .col-price {
   min-width: 100px;
 }
@@ -4947,20 +5695,21 @@ const openWhatsApp = (quote: { phone: string; name: string }) => {
   color: var(--c-black);
 }
 
-.prod-desc {
-  font-size: 0.76rem;
-  color: var(--c-gray);
-  max-width: 200px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
 .prod-category-badge {
   display: inline-block;
   padding: 4px 10px;
   background: #fef3c7;
   color: #92400e;
+  border-radius: 6px;
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.prod-type-badge {
+  display: inline-block;
+  padding: 4px 10px;
+  background: #e7f0ec;
+  color: #2d4f3e;
   border-radius: 6px;
   font-size: 0.75rem;
   font-weight: 500;
@@ -5265,8 +6014,8 @@ const openWhatsApp = (quote: { phone: string; name: string }) => {
 }
 
 .banner-thumb {
-  width: 96px;
-  height: 48px;
+  width: 120px;
+  height: 64px;
   border-radius: 8px;
   overflow: hidden;
   border: 1px solid var(--c-border);
@@ -5274,27 +6023,38 @@ const openWhatsApp = (quote: { phone: string; name: string }) => {
   display: flex;
   align-items: center;
   justify-content: center;
+  position: relative;
+  cursor: zoom-in;
+  transition:
+    transform 0.25s ease,
+    box-shadow 0.25s ease;
+}
+
+.banner-thumb:hover {
+  transform: scale(2.2);
+  transform-origin: left center;
+  z-index: 30;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+  border-color: var(--c-accent);
 }
 
 .banner-thumb img {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  pointer-events: none;
 }
 
-.banner-link {
-  font-size: 0.82rem;
-  color: var(--c-accent);
-  text-decoration: none;
-  word-break: break-all;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  max-width: 220px;
+.banners-table .col-img {
+  width: 132px;
 }
-.banner-link:hover {
-  text-decoration: underline;
+
+.events-table .col-name {
+  width: 170px;
+}
+
+.events-table .col-status {
+  white-space: nowrap;
 }
 
 .banner-status-toggle {
@@ -5808,6 +6568,12 @@ const openWhatsApp = (quote: { phone: string; name: string }) => {
   color: var(--c-black);
   margin-bottom: 6px;
 }
+.form-hint {
+  margin: 6px 0 0;
+  font-size: 0.72rem;
+  line-height: 1.5;
+  color: var(--c-muted, #8a8a80);
+}
 
 .form-row {
   display: grid;
@@ -5943,11 +6709,27 @@ const openWhatsApp = (quote: { phone: string; name: string }) => {
   flex-direction: column;
   gap: 8px;
 }
+/* Fila flexible: input estirable y controles en ancho natural, sin saltos de línea */
 .image-url-row {
-  display: grid;
-  grid-template-columns: 1fr auto auto;
+  display: flex;
   gap: 6px;
   align-items: center;
+}
+
+.image-url-row > input[type='text'] {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.image-url-row > select.form-input {
+  width: auto;
+  flex: 0 0 auto;
+  max-width: 240px;
+}
+
+.image-url-row > .image-remove-btn,
+.image-url-row > .image-main-btn {
+  flex-shrink: 0;
 }
 
 .image-preview-arrows {
@@ -5980,9 +6762,9 @@ const openWhatsApp = (quote: { phone: string; name: string }) => {
 }
 
 .image-remove-btn {
-  width: 28px;
-  height: 28px;
-  border-radius: 6px;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
   border: 1px solid #e5e7eb;
   background: #fff;
   color: #ef4444;
@@ -5990,18 +6772,20 @@ const openWhatsApp = (quote: { phone: string; name: string }) => {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 0.75rem;
+  font-size: 0.9rem;
   transition: all 0.2s;
 }
 .image-remove-btn:hover {
   background: #fef2f2;
   border-color: #ef4444;
+  transform: translateY(-1px);
 }
 
+/* Botón "Marcar como principal": estrella blanca sobre dorado cuando activo */
 .image-main-btn {
-  width: 32px;
-  height: 32px;
-  border-radius: 8px;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
   border: 1px solid #e5e7eb;
   background: #fff;
   cursor: pointer;
@@ -6019,10 +6803,15 @@ const openWhatsApp = (quote: { phone: string; name: string }) => {
 .image-main-btn:hover {
   border-color: #d7aa67;
   background: #fdf6e9;
+  transform: translateY(-1px);
 }
 .image-main-btn.active {
   border-color: #d7aa67;
   background: #d7aa67;
+  box-shadow: 0 2px 6px rgba(215, 170, 103, 0.45);
+}
+.image-main-btn.active:hover {
+  background: #c9a05e;
 }
 
 .image-add-btn {
@@ -6757,23 +7546,20 @@ const openWhatsApp = (quote: { phone: string; name: string }) => {
     overflow: hidden;
   }
 
-  .cat-table-wrap .prod-desc {
-    max-width: 100%;
-    font-size: 0.72rem;
-    white-space: normal;
-    display: -webkit-box;
-    -webkit-line-clamp: 3;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    word-break: break-word;
-  }
-
   .cat-table-wrap .col-category {
     min-width: 0;
   }
 
   .cat-table-wrap .col-category .prod-category-badge {
+    font-size: 0.68rem;
+    padding: 3px 8px;
+  }
+
+  .cat-table-wrap .col-type {
+    min-width: 0;
+  }
+
+  .cat-table-wrap .prod-type-badge {
     font-size: 0.68rem;
     padding: 3px 8px;
   }

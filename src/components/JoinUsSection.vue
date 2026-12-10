@@ -24,17 +24,27 @@
           </p>
         </div>
 
-        <!-- Calendario de evangelización (datos quemados — TODO: conectar con backend) -->
+        <!-- Calendario de evangelización (conectado con GET /api/v1/events) -->
         <div class="join-us-calendar">
           <div class="join-us-calendar-header">
             <p class="join-us-eyebrow">Calendario de eventos</p>
             <h3>Actividades de evangelización</h3>
           </div>
 
-          <ol class="join-us-calendar-list">
+          <p v-if="eventsLoading" class="join-us-calendar-sub">
+            <span class="animate-pulse">Cargando eventos...</span>
+          </p>
+          <p v-else-if="eventsError" class="join-us-calendar-sub">
+            {{ eventsError }}
+          </p>
+          <p v-else-if="evangelizationEvents.length === 0" class="join-us-calendar-sub">
+            Por el momento no hay eventos programados. Vuelve a visitarnos pronto.
+          </p>
+
+          <ol v-else class="join-us-calendar-list">
             <li
               v-for="ev in evangelizationEvents"
-              :key="ev.title"
+              :key="ev.id"
               class="join-us-calendar-event"
               :class="{ 'is-urgent': ev.urgent }"
             >
@@ -48,7 +58,11 @@
                 <ul class="calendar-meta">
                   <li><i class="fa-regular fa-clock"></i>{{ ev.time }}</li>
                   <li v-if="ev.meetingTime">
-                    <i class="fa-solid fa-flag"></i>Punto de encuentro: {{ ev.meetingTime }}
+                    <i class="fa-solid fa-flag"></i>
+                    <span class="meta-stack">
+                      <span class="meta-label">Hora de encuentro</span>
+                      <span class="meta-value">{{ ev.meetingTime }}</span>
+                    </span>
                   </li>
                   <li><i class="fa-solid fa-location-dot"></i>{{ ev.meetingPoint }}</li>
                 </ul>
@@ -57,7 +71,9 @@
             </li>
           </ol>
 
-
+          <RouterLink to="/calendario" class="join-us-calendar-cta-link">
+            Ver calendario completo →
+          </RouterLink>
         </div>
       </div>
 
@@ -74,20 +90,26 @@
 
 <script setup lang="ts">
 import { RouterLink } from 'vue-router'
+import { computed, onMounted } from 'vue'
+import { useEvents, mapEventToUI } from '@/composables/useEvents'
+import type { EventUI } from '@/types/EventType'
 
-// Datos quemados temporalmente.
-// TODO: reemplazar por GET de eventos cuando el backend exponga el endpoint
-// (sugerido: GET /api/v1/events con { day, month, title, detail, time, meetingTime, meetingPoint, urgent })
-interface EvangelizationEvent {
-  day: string
-  month: string
-  title: string
-  detail?: string
-  time: string
-  meetingTime?: string
-  meetingPoint: string
-  urgent?: boolean
-}
+const { events: backendEvents, loading: eventsLoading, error: eventsError, loadEvents } = useEvents()
+
+// Eventos vigentes (desde hoy en adelante), máximo los 8 más cercanos
+const MAX_UPCOMING_EVENTS = 8
+const evangelizationEvents = computed<EventUI[]>(() => {
+  const start = new Date()
+  start.setHours(0, 0, 0, 0)
+  return backendEvents.value
+    .filter((event) => new Date(event.eventDate) >= start)
+    .slice(0, MAX_UPCOMING_EVENTS)
+    .map(mapEventToUI)
+})
+
+onMounted(async () => {
+  await loadEvents()
+})
 
 const events = [
   {
@@ -98,76 +120,6 @@ const events = [
   },
   {
     title: 'Taller de Marroquinería en Fundación Maranatha PHES',
-  },
-]
-
-const evangelizationEvents: EvangelizationEvent[] = [
-  {
-    day: 'SÁB',
-    month: 'Semanal',
-    title: 'Evangelización en el centro de Bogotá',
-    detail: 'Todos los sábados',
-    time: '5:45 pm – 7:30 pm',
-    meetingPoint: 'Edificio Murillo Toro, por la Séptima',
-  },
-  {
-    day: '27',
-    month: 'AGO',
-    title: 'Evangelización Bicentenario',
-    detail: 'Entrega de sopa, tinto y limonada — centro de Bogotá',
-    time: '3:00 pm – 5:00 pm',
-    meetingTime: '2:30 pm',
-    meetingPoint: 'Cra 7 # 2-16 interior 3 · Sede Maranatha PHES',
-  },
-  {
-    day: '13',
-    month: 'SEP',
-    title: 'Plaza de mercado, barrio Las Cruces',
-    time: '2:00 pm – 4:00 pm',
-    meetingTime: '1:30 pm',
-    meetingPoint: 'Cra 7 # 2-16 interior 3 · Sede Maranatha PHES',
-  },
-  {
-    day: 'OCT',
-    month: 'Mié 7 · 14 · 21 · 28',
-    title: 'Salidas de encuestas',
-    detail: 'Invitación al grupo de oración',
-    time: '3:00 pm – 5:00 pm',
-    meetingTime: '2:30 pm',
-    meetingPoint: 'Cra 7 # 2-16 interior 3 · Sede Maranatha PHES',
-  },
-  {
-    day: '30',
-    month: 'OCT',
-    title: 'Evento para niños: Día de la Biblia',
-    time: '3:00 pm – 5:00 pm',
-    meetingTime: '2:30 pm',
-    meetingPoint: 'Cra 7 # 2-16 interior 3 · Sede Maranatha PHES',
-  },
-  {
-    day: '31',
-    month: 'OCT',
-    title: 'Evangelización Centro',
-    time: '5:45 pm – 7:30 pm',
-    meetingPoint: 'Edificio Murillo Toro, por la Séptima',
-    urgent: true,
-  },
-  {
-    day: '07',
-    month: 'DIC',
-    title: 'Parque del barrio Las Cruces',
-    time: '3:00 pm – 5:00 pm',
-    meetingTime: '2:30 pm',
-    meetingPoint: 'Cra 7 # 2-16 interior 3 · Sede Maranatha PHES',
-  },
-  {
-    day: '13',
-    month: 'DIC',
-    title: 'Parque del barrio Las Cruces — Navidad',
-    detail: 'Sopa y entrega de regalos',
-    time: '2:00 pm – 4:00 pm',
-    meetingTime: '1:30 pm',
-    meetingPoint: 'Cra 7 # 2-16 interior 3 · Sede Maranatha PHES',
   },
 ]
 
@@ -193,7 +145,7 @@ defineOptions({ name: 'JoinUsSection' })
 .join-us-hero::before {
   position: absolute;
   inset: 0;
-  background: url('https://res.cloudinary.com/dlwzazojt/image/upload/v1793029231/Maranatha_phes36_mrbjl1.webp')
+  background: url('https://res.cloudinary.com/dlwzazojt/image/upload/v1796774911/NI%C3%91OS_3_zdndd2.jpg')
     center 43% / cover no-repeat;
   content: '';
   mix-blend-mode: luminosity;
@@ -458,7 +410,7 @@ defineOptions({ name: 'JoinUsSection' })
 }
 
 .calendar-detail {
-  margin: -0.3rem 0 0;
+  margin: 0.4rem 0;
   color: #6f7775;
   font-size: 0.78rem;
   line-height: 1.45;
@@ -489,6 +441,12 @@ defineOptions({ name: 'JoinUsSection' })
   flex-shrink: 0;
 }
 
+.calendar-meta .meta-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.05rem;
+}
+
 .calendar-urgent {
   display: inline-flex;
   margin-top: auto;
@@ -504,6 +462,21 @@ defineOptions({ name: 'JoinUsSection' })
 
 .join-us-calendar-cta {
   margin-top: 1.5rem;
+}
+
+.join-us-calendar-cta-link {
+  display: inline-block;
+  margin-top: 1.5rem;
+  color: #003d1f;
+  font-family: 'Roundo', 'Nunito', sans-serif;
+  font-size: 0.85rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  text-decoration: none;
+}
+
+.join-us-calendar-cta-link:hover {
+  color: #b17c34;
 }
 
 @media (max-width: 700px) {

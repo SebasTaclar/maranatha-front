@@ -171,8 +171,8 @@
           >
             <RouterLink
               to="/productos"
-              class="flex items-center gap-2 rounded-full border border-white/30 px-4 py-2 text-sm font-semibold text-white transition hover:border-white hover:bg-white/10"
-              :class="{ '!border-white !bg-white/10': tiendaOpen }"
+              class="flex items-center gap-2 rounded-full bg-[#d7aa67] px-4 py-2 text-sm font-semibold text-[#003d1f] transition hover:bg-[#c49a55]"
+              :class="{ '!bg-[#c49a55]': tiendaOpen }"
               @click="tiendaOpen = false"
             >
               <i class="fa-solid fa-store"></i>
@@ -435,6 +435,7 @@ const dropdownCategories = computed(() =>
 const links = [
   { label: 'Inicio', to: '/' },
   { label: 'Conócenos', to: '/nosotros' },
+  { label: 'Calendario', to: '/calendario' },
   { label: 'Contacto', to: '/contacto' },
 ]
 
