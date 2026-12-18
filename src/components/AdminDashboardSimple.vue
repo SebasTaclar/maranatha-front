@@ -1865,12 +1865,14 @@
                           </svg>
                         </button>
                         <button
-                          v-if="order.orderStatus !== 'DELIVERED'"
                           class="cat-action-btn deliver"
+                          :disabled="isDeliveringOrder"
                           @click="markOrderDelivered(order)"
-                          title="Marcar como entregado (envía correo de entrega)"
+                          :title="isDeliveringOrder ? 'Enviando correo...' : 'Marcar como entregado (envía correo de entrega)'"
                         >
+                          <span v-if="isDeliveringOrder" class="email-spinner"></span>
                           <svg
+                            v-else
                             width="15"
                             height="15"
                             viewBox="0 0 24 24"
@@ -1882,12 +1884,14 @@
                           </svg>
                         </button>
                         <button
-                          v-if="order.status === 'completed'"
                           class="cat-action-btn"
+                          :disabled="isResendingEmail"
                           @click="resendOrderEmail(order)"
-                          title="Reenviar correo de compra"
+                          :title="isResendingEmail ? 'Enviando correo...' : 'Reenviar correo de compra'"
                         >
+                          <span v-if="isResendingEmail" class="email-spinner"></span>
                           <svg
+                            v-else
                             width="15"
                             height="15"
                             viewBox="0 0 24 24"
@@ -2984,23 +2988,20 @@
             </div>
             <div class="order-detail-actions">
               <button
-                v-if="selectedOrderDetail.orderStatus !== 'DELIVERED'"
                 class="btn btn-primary"
                 :disabled="isDeliveringOrder"
                 @click="markOrderDelivered(selectedOrderDetail)"
               >
-                {{ isDeliveringOrder ? 'Actualizando...' : 'Marcar como entregado' }}
+                <span v-if="isDeliveringOrder" class="email-spinner"></span>
+                {{ isDeliveringOrder ? 'Enviando correo...' : 'Marcar como entregado' }}
               </button>
-              <span v-else class="order-status-pill delivered order-delivered-flag">
-                ✓ Entregado
-              </span>
               <button
-                v-if="selectedOrderDetail.status === 'completed'"
                 class="btn btn-secondary"
                 :disabled="isResendingEmail"
                 @click="resendOrderEmail(selectedOrderDetail)"
               >
-                {{ isResendingEmail ? 'Enviando...' : 'Reenviar correo de compra' }}
+                <span v-if="isResendingEmail" class="email-spinner"></span>
+                {{ isResendingEmail ? 'Enviando correo...' : 'Reenviar correo de compra' }}
               </button>
             </div>
             <p class="order-delivered-hint">
@@ -3781,7 +3782,11 @@ const refreshOrderDetail = (orderId: string) => {
 }
 
 const markOrderDelivered = async (order: Sale) => {
-  if (order.orderStatus === 'DELIVERED' || isDeliveringOrder.value) return
+  if (isDeliveringOrder.value) return
+  if (order.status !== 'completed') {
+    setSalesFeedback('error', 'No se puede marcar como entregado: el pedido no está pagado')
+    return
+  }
   const ok = await showConfirm(
     'Marcar como entregado',
     `¿Marcar el pedido #${order.id} como entregado? Se enviará el correo de confirmación de entrega al cliente.`,
@@ -3810,6 +3815,10 @@ const markOrderDelivered = async (order: Sale) => {
 
 const resendOrderEmail = async (order: Sale) => {
   if (isResendingEmail.value) return
+  if (order.status !== 'completed') {
+    setSalesFeedback('error', 'No se puede reenviar el correo de compra: el pedido no está pagado')
+    return
+  }
   const ok = await showConfirm(
     'Reenviar correo de compra',
     `¿Reenviar el correo de compra del pedido #${order.id} a ${order.customerEmail}?`,
@@ -6316,6 +6325,11 @@ const openWhatsApp = (quote: { phone: string; name: string }) => {
   border-color: var(--c-primary);
   color: var(--c-primary);
 }
+.cat-action-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  pointer-events: none;
+}
 .cat-action-btn.danger:hover {
   border-color: var(--c-danger);
   color: var(--c-danger);
@@ -6608,13 +6622,25 @@ const openWhatsApp = (quote: { phone: string; name: string }) => {
   flex-wrap: wrap;
   margin-top: 16px;
 }
-.order-delivered-flag {
-  font-size: 0.8rem;
-}
 .order-delivered-hint {
   margin-top: 10px;
   font-size: 0.78rem;
   color: var(--c-gray);
+}
+.email-spinner {
+  width: 14px;
+  height: 14px;
+  display: inline-block;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: email-spin 0.7s linear infinite;
+  flex-shrink: 0;
+}
+@keyframes email-spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .products-badge {
@@ -6678,6 +6704,10 @@ const openWhatsApp = (quote: { phone: string; name: string }) => {
   transform: translateY(-1px);
 }
 .btn-primary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.btn-secondary:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
