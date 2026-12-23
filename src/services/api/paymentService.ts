@@ -12,6 +12,7 @@ export interface CreateProductPaymentRequest {
     productId: number
     quantity: number
     selectedColor?: string
+    extraData?: Record<string, unknown>
   }[]
 }
 

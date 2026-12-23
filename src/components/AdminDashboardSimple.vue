@@ -1734,7 +1734,7 @@
                 <thead>
                   <tr>
                     <th>Pedido</th>
-                    <th>Cliente</th>
+                    <th class="orders-customer-column">Cliente</th>
                     <th>Contacto</th>
                     <th>Productos</th>
                     <th>Total</th>
@@ -1749,7 +1749,7 @@
                     <td>
                       <span class="order-id-cell">#{{ order.id }}</span>
                     </td>
-                    <td>
+                    <td class="orders-customer-column">
                       <div class="cell-stack">
                         <span class="cell-primary">{{ order.customerName }}</span>
                         <span class="cell-secondary">{{ order.customerEmail }}</span>
@@ -2011,6 +2011,7 @@
         </div>
         <div class="modal-body">
           <form @submit.prevent="saveProduct">
+            <p v-if="productFormError" class="form-error-banner">{{ productFormError }}</p>
             <div class="form-group">
               <label>Nombre del Producto *</label>
               <input
@@ -4203,8 +4204,10 @@ const handlePriceInput = (event: Event, field: 'price' | 'originalPrice') => {
 }
 
 const savingProduct = ref(false)
+const productFormError = ref('')
 
 const saveProduct = async () => {
+  productFormError.value = ''
   // El % definido aquí NO se hornea en el precio: se guarda en extraData.discountPercent
   // y se aplica en el carrito según el tipo (Literatura desde 1 u., Merchandising desde 6 u.)
   const d = normalizeDiscountPercent(discountPercent.value)
@@ -4249,7 +4252,11 @@ const saveProduct = async () => {
       return
     savingProduct.value = true
     try {
-      await updateProduct(editingProduct.value.id, payload)
+      const result = await updateProduct(editingProduct.value.id, payload)
+      if (!result.success) {
+        productFormError.value = result.message || 'No se pudo actualizar el producto. Revisa los datos e intenta de nuevo.'
+        return
+      }
       closeProductForm()
     } finally {
       savingProduct.value = false
@@ -4257,7 +4264,11 @@ const saveProduct = async () => {
   } else {
     savingProduct.value = true
     try {
-      await addProduct(payload)
+      const result = await addProduct(payload)
+      if (!result.success) {
+        productFormError.value = result.message || 'No se pudo crear el producto. Revisa los datos e intenta de nuevo.'
+        return
+      }
       closeProductForm()
     } finally {
       savingProduct.value = false
@@ -4299,6 +4310,7 @@ const saveCategory = async () => {
 
 const closeProductForm = () => {
   showProductForm.value = false
+  productFormError.value = ''
   editingProduct.value = null
   productForm.value = {
     name: '',
@@ -6807,6 +6819,17 @@ const openWhatsApp = (quote: { phone: string; name: string }) => {
   padding: 24px;
 }
 
+.form-error-banner {
+  margin: 0 0 16px;
+  padding: 10px 14px;
+  border: 1px solid rgba(192, 86, 76, 0.4);
+  border-radius: 10px;
+  background: rgba(192, 86, 76, 0.08);
+  color: #c0564c;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
 .confirm-modal {
   max-width: 400px;
   text-align: center;
@@ -7327,6 +7350,12 @@ const openWhatsApp = (quote: { phone: string; name: string }) => {
   padding: 14px 16px;
   border-top: 1px solid var(--c-border);
   font-size: 0.88rem;
+}
+
+.orders-table .orders-customer-column {
+  width: 160px;
+  max-width: 160px;
+  overflow-wrap: anywhere;
 }
 
 .orders-table tbody tr:hover {

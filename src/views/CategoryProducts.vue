@@ -374,7 +374,7 @@
                   >
                     <img
                       :src="url"
-                      :alt="`Dise�o ${idx + 1}`"
+                      :alt="`Diseño ${idx + 1}`"
                       class="w-full h-full object-cover"
                       loading="lazy"
                     />
@@ -383,11 +383,11 @@
                 <div v-if="designUrlForSelected(color)" class="mt-2 flex items-center gap-2">
                   <img
                     :src="designUrlForSelected(color)"
-                    :alt="`Dise�o seleccionado para ${color}`"
+                    :alt="`Diseño seleccionado para ${color}`"
                     class="w-20 h-20 rounded-xl border-2 border-[#2d4f3e] object-cover shadow-sm"
                     loading="lazy"
                   />
-                  <span class="font-roundo text-[10px] text-[#5d6f66]">Dise�o seleccionado</span>
+                  <span class="font-roundo text-[10px] text-[#5d6f66]">Diseño seleccionado</span>
                 </div>
               </div>
             </template>
@@ -427,7 +427,7 @@
                 >
                   <img
                     :src="url"
-                    :alt="`Dise�o ${idx + 1}`"
+                    :alt="`Diseño ${idx + 1}`"
                     class="w-full h-full object-cover"
                     loading="lazy"
                   />
