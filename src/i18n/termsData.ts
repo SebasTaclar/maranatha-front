@@ -46,7 +46,7 @@ export const termsEs: TermsPageData = {
     {
       title: '5. Donaciones',
       paragraphs: [
-        'Las donaciones son aportes voluntarios destinados a la misión social y espiritual de la Fundación y no constituyen una compra.',
+        'Las donaciones son aportes voluntarios destinados a la misión social de la Fundación y no constituyen una compra.',
         'Una vez aprobada la donación, el aporte se destina íntegramente a nuestros programas.',
       ],
     },
@@ -97,7 +97,7 @@ export const termsEn: TermsPageData = {
     {
       title: '5. Donations',
       paragraphs: [
-        'Donations are voluntary contributions destined for the social and spiritual mission of the Foundation and do not constitute a purchase.',
+        'Donations are voluntary contributions destined for the social mission of the Foundation and do not constitute a purchase.',
         'Once the donation is approved, the contribution is fully allocated to our programs.',
       ],
     },

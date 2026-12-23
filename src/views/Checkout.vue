@@ -139,6 +139,9 @@
               <span>{{ t('checkout.shipping') }}:</span>
               <span>{{ t('checkout.shippingByDestination') }}</span>
             </div>
+            <p class="shipping-free-note shipping-free-note-summary">
+              {{ t('checkout.shippingFreeFrom') }}
+            </p>
             <div class="total-row total-final">
               <span>{{ t('checkout.total') }}:</span>
               <span>${{ formatCop(finalTotal) }} COP</span>
@@ -232,7 +235,7 @@
                 >
                 <span>
                   {{ t('checkout.termsAcceptPrefix') }}
-                  <router-link to="/terms-and-conditions" class="privacy-link" target="_blank">
+                  <router-link to="/terms-and-conditions" class="privacy-link">
                     {{ t('checkout.termsAcceptLink') }}
                   </router-link>
                   <span class="required">*</span>
@@ -247,6 +250,37 @@
             <h2>{{ t('checkout.deliveryTitle') }}</h2>
 
             <p class="shipping-note">{{ t('checkout.shippingNote') }}</p>
+            <details class="shipping-rates-details" open>
+              <summary>{{ t('checkout.shippingRates') }}</summary>
+              <div
+                class="shipping-rates-table-wrapper"
+                role="region"
+                :aria-label="t('checkout.shippingRates')"
+                tabindex="0"
+              >
+                <table class="shipping-rates-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">{{ t('checkout.shippingLocal') }}</th>
+                      <th scope="col">{{ t('checkout.shippingRegional') }}</th>
+                      <th scope="col">{{ t('checkout.shippingMetro') }}</th>
+                      <th scope="col">{{ t('checkout.shippingMunicipal') }}</th>
+                      <th scope="col">{{ t('checkout.shippingDifficultAccess') }}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>${{ formatCop(7900) }}</td>
+                      <td>${{ formatCop(11600) }}</td>
+                      <td>${{ formatCop(17600) }}</td>
+                      <td>${{ formatCop(20000) }}</td>
+                      <td>${{ formatCop(31000) }}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </details>
+            <p class="shipping-free-note">{{ t('checkout.shippingFreeFrom') }}</p>
 
             <!-- Dirección de envío -->
             <div class="address-section">
@@ -261,6 +295,29 @@
                   @input="clearError('address')"
                 >
                 <span v-if="errors.address" class="error-message">{{ errors.address }}</span>
+              </div>
+
+              <div class="form-group">
+                <label for="addressDetails">{{ t('checkout.addressDetails') }}</label>
+                <input
+                  id="addressDetails"
+                  v-model="formData.addressDetails"
+                  type="text"
+                  :placeholder="t('checkout.addressDetailsPlaceholder')"
+                >
+              </div>
+
+              <div class="form-group">
+                <label for="neighborhood">{{ t('checkout.neighborhood') }} <span class="required">*</span></label>
+                <input
+                  id="neighborhood"
+                  v-model="formData.neighborhood"
+                  type="text"
+                  :placeholder="t('checkout.neighborhoodPlaceholder')"
+                  :class="{ 'error': errors.neighborhood }"
+                  @input="clearError('neighborhood')"
+                >
+                <span v-if="errors.neighborhood" class="error-message">{{ errors.neighborhood }}</span>
               </div>
 
               <div class="form-row">
@@ -315,7 +372,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import {
   useQuotation,
@@ -372,17 +429,82 @@ const displayImage = (item: QuotationItem): string =>
 
 const instagramUrl = SOCIALS.instagramUrl
 
-// Estado del formulario
-const formData = ref({
+interface CheckoutFormData {
+  name: string
+  email: string
+  identificationNumber: string
+  contactNumber: string
+  acceptTerms: boolean
+  address: string
+  addressDetails: string
+  neighborhood: string
+  city: string
+  phone: string
+}
+
+const CHECKOUT_FORM_STORAGE_KEY = 'maranatha_checkout_form'
+
+const createEmptyCheckoutForm = (): CheckoutFormData => ({
   name: '',
   email: '',
   identificationNumber: '',
   contactNumber: '',
   acceptTerms: false,
   address: '',
+  addressDetails: '',
+  neighborhood: '',
   city: '',
-  phone: ''
+  phone: '',
 })
+
+const loadCheckoutForm = (): CheckoutFormData => {
+  const emptyForm = createEmptyCheckoutForm()
+
+  try {
+    const storedForm = sessionStorage.getItem(CHECKOUT_FORM_STORAGE_KEY)
+    if (!storedForm) return emptyForm
+
+    const parsed: unknown = JSON.parse(storedForm)
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return emptyForm
+
+    const data = parsed as Record<string, unknown>
+    const readString = (field: string): string => {
+      const value = data[field]
+      return typeof value === 'string' ? value : ''
+    }
+
+    return {
+      name: readString('name'),
+      email: readString('email'),
+      identificationNumber: readString('identificationNumber'),
+      contactNumber: readString('contactNumber'),
+      acceptTerms: data.acceptTerms === true,
+      address: readString('address'),
+      addressDetails: readString('addressDetails'),
+      neighborhood: readString('neighborhood'),
+      city: readString('city'),
+      phone: readString('phone'),
+    }
+  } catch (error) {
+    console.error('Error al recuperar los datos del checkout:', error)
+    return emptyForm
+  }
+}
+
+// Mantener los datos durante la navegación de esta pestaña, por ejemplo al leer los términos.
+const formData = ref<CheckoutFormData>(loadCheckoutForm())
+
+watch(
+  formData,
+  (value) => {
+    try {
+      sessionStorage.setItem(CHECKOUT_FORM_STORAGE_KEY, JSON.stringify(value))
+    } catch (error) {
+      console.error('Error al guardar los datos del checkout:', error)
+    }
+  },
+  { deep: true, flush: 'sync' },
+)
 
 const isProcessing = ref(false)
 const errors = ref<Record<string, string>>({})
@@ -508,6 +630,9 @@ const validateForm = (): boolean => {
   if (!formData.value.address.trim()) {
     errors.value.address = t('checkout.errors.addressRequired')
   }
+  if (!formData.value.neighborhood.trim()) {
+    errors.value.neighborhood = t('checkout.errors.neighborhoodRequired')
+  }
   if (!formData.value.city.trim()) {
     errors.value.city = t('checkout.errors.cityRequired')
   }
@@ -560,14 +685,24 @@ const confirmOrder = async () => {
         productId: number
         quantity: number
         selectedColor?: string
+        extraData?: Record<string, unknown>
       } = {
         productId: productId,
         quantity: item.quantity
       }
 
-      // Solo agregar selectedColor si existe
-      if (item.characteristic) {
-        cartItem.selectedColor = item.characteristic
+      const characteristics = item.characteristic
+        ?.split(' | ')
+        .map((part) => part.trim())
+        .filter(Boolean) ?? []
+      const design = characteristics.find((part) => /^Diseño\s+\d+$/i.test(part))
+      const color = characteristics.find((part) => part !== design)
+
+      if (color) {
+        cartItem.selectedColor = color
+      }
+      if (design) {
+        cartItem.extraData = { design }
       }
 
       return cartItem
@@ -585,8 +720,17 @@ const confirmOrder = async () => {
       items: items
     }
 
-    // Dirección de envío
-    paymentRequest.shippingAddress = `${formData.value.address}, ${formData.value.city}`
+    // El backend recibe toda la información de entrega en un solo campo.
+    paymentRequest.shippingAddress = [
+      `Dirección: ${formData.value.address.trim()}`,
+      formData.value.addressDetails.trim()
+        ? `Detalle: ${formData.value.addressDetails.trim()}`
+        : '',
+      `Barrio: ${formData.value.neighborhood.trim()}`,
+      `Ciudad: ${formData.value.city.trim()}`,
+    ]
+      .filter(Boolean)
+      .join(', ')
 
     console.log('📤 Enviando request de pago:', paymentRequest)
 
@@ -1117,6 +1261,72 @@ const goToHome = () => {
   color: #5D6F66;
   margin-bottom: 1.25rem;
   font-family: 'Roundo', 'Nunito', sans-serif;
+}
+
+.shipping-free-note {
+  color: #003D1F;
+  font-family: 'Roundo', 'Nunito', sans-serif;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.shipping-rates-details {
+  margin-top: 0.5rem;
+}
+
+.shipping-rates-details summary {
+  width: fit-content;
+  color: #003D1F;
+  cursor: pointer;
+  font-family: 'Roundo', 'Nunito', sans-serif;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.shipping-rates-table-wrapper {
+  max-width: 100%;
+  overflow-x: auto;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+}
+
+.shipping-rates-table {
+  width: 100%;
+  min-width: 560px;
+  border-collapse: collapse;
+  text-align: center;
+  font-family: 'Roundo', 'Nunito', sans-serif;
+  font-size: 0.78rem;
+}
+
+.shipping-rates-table th,
+.shipping-rates-table td {
+  padding: 0.65rem 0.45rem;
+  border-right: 1px solid #e5e7eb;
+}
+
+.shipping-rates-table th:last-child,
+.shipping-rates-table td:last-child {
+  border-right: 0;
+}
+
+.shipping-rates-table th {
+  background: #f5f6f5;
+  color: #003D1F;
+  font-weight: 600;
+}
+
+.shipping-rates-table td {
+  color: #26332d;
+}
+
+.shipping-free-note {
+  margin: 0.65rem 0 1rem;
+}
+
+.shipping-free-note-summary {
+  margin: 0.25rem 0 0.75rem;
+  font-size: 0.82rem;
 }
 
 .address-section {

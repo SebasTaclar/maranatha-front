@@ -113,7 +113,7 @@ export function useProducts() {
       isOffer: productData.isOffer,
       extraData: productData.extraData,
     })
-    return result.success ? result.data : null
+    return result
   }
 
   const updateProduct = async (id: string, productData: Partial<Product>) => {
@@ -123,7 +123,7 @@ export function useProducts() {
     delete updateData.updatedAt
 
     const result = await updateBackendProduct(id, updateData)
-    return result.success ? result.data : null
+    return result
   }
 
   const deleteProduct = async (id: string) => {

@@ -575,22 +575,38 @@ const nextImage = () => {
 // ===== Punto de color de las variantes =====
 const VARIANT_DOT_COLORS: Record<string, string> = {
   morado: '#7c5cad',
+  morada: '#7c5cad',
   purpura: '#7c5cad',
   purple: '#7c5cad',
   azul: '#2f6fd0',
   blue: '#2f6fd0',
+  azuloscuro: '#1e3a8a',
+  azuloscura: '#1e3a8a',
+  azulclaro: '#7ea6e0',
+  verdeoscuro: '#1f5c3d',
+  verdeclaro: '#7fc29b',
+  verdemilitar: '#6b7a3f',
+  militar: '#6b7a3f',
+  beige: '#ded1b8',
+  crema: '#f3ead6',
+  grisoscuro: '#5c5c5c',
+  grisclaro: '#c9c9c9',
   verde: '#3f9d63',
   green: '#3f9d63',
   gris: '#a4a4a4',
   gray: '#a4a4a4',
   grisa: '#a4a4a4',
   negro: '#2b2b2b',
+  negra: '#2b2b2b',
   black: '#2b2b2b',
   blanco: '#f2f0ec',
+  blanca: '#f2f0ec',
   white: '#f2f0ec',
   rojo: '#c0392b',
+  roja: '#c0392b',
   red: '#c0392b',
   amarillo: '#e3b53a',
+  amarilla: '#e3b53a',
   yellow: '#e3b53a',
   naranja: '#e07b39',
   orange: '#e07b39',
@@ -610,15 +626,40 @@ const VARIANT_DOT_COLORS: Record<string, string> = {
   multicolor: 'linear-gradient(135deg, #e3b53a 0%, #3f9d63 40%, #2f6fd0 70%, #7c5cad 100%)',
 }
 
+const normalizeColorName = (value: string): string =>
+  value
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim()
+
+// Resuelve el color de una variante como "NEGRA-S", "AZULOSCURO-XL" o "Verde M":
+// prueba el nombre completo, luego cada palabra y por ultimo el prefijo compuesto
+const colorKeyFor = (variant: string): string => {
+  const clean = normalizeColorName(variant)
+  if (VARIANT_DOT_COLORS[clean]) return clean
+  const tokens = clean.split(/[^a-z]+/).filter(Boolean)
+  for (const token of tokens) {
+    if (VARIANT_DOT_COLORS[token]) return token
+  }
+  // Nombres compuestos separados por espacio o guion: "azul oscuro" -> "azuloscuro"
+  const joined = tokens.join('')
+  if (VARIANT_DOT_COLORS[joined]) return joined
+  for (const key of Object.keys(VARIANT_DOT_COLORS)) {
+    if (clean.startsWith(key)) return key
+  }
+  return ''
+}
+
 const variantDotStyle = (variant: string): Record<string, string> => {
-  const name = variant.trim().toLowerCase()
+  const name = normalizeColorName(variant)
   if (name === 'colombia') {
     return {
       background:
         'conic-gradient(from 220deg, #fcd116 0deg 140deg, #003893 140deg 250deg, #ce1126 250deg 360deg)',
     }
   }
-  const color = VARIANT_DOT_COLORS[name]
+  const color = VARIANT_DOT_COLORS[colorKeyFor(variant)]
   if (color) {
     return { background: color }
   }

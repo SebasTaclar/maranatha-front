@@ -133,6 +133,7 @@
               <span class="summary-count">Total</span>
               <span v-if="finalTotal > 0" class="summary-total">${{ finalTotal.toLocaleString('es-CO') }}</span>
             </div>
+            <p class="cart-shipping-free-note">{{ t('checkout.shippingFreeFrom') }}</p>
           </div>
           <div class="drawer-actions">
             <button type="button" @click="closeDrawer" class="btn-continue">
@@ -156,6 +157,7 @@
 <script setup lang="ts">
 import { computed, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 import {
   useQuotation,
   getLineChargedTotal,
@@ -166,6 +168,7 @@ import type { QuotationItem } from '@/composables/useQuotation'
 
 const route = useRoute()
 const router = useRouter()
+const { t } = useI18n()
 const { products } = useProducts()
 
 const {
@@ -699,6 +702,14 @@ watch(
   font-size: 0.8rem;
   font-weight: 700;
   color: var(--mara-terra);
+  font-family: 'Roundo', 'Nunito', sans-serif;
+}
+
+.cart-shipping-free-note {
+  margin: 0.4rem 0 0;
+  color: var(--mara-green);
+  font-size: 0.8rem;
+  font-weight: 700;
   font-family: 'Roundo', 'Nunito', sans-serif;
 }
 
